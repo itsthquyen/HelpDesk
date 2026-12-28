@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug in DX-Desk or Tier 1
+about: Report a bug in OpsDesk or Tier 1
 title: "[Bug] "
 labels: bug
 ---
