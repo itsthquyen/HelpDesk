@@ -15,7 +15,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Ứng dụng 2 dùng chung realm và phiên Keycloak với DX-Desk: người đã đăng nhập DX-Desk được
+// Ứng dụng 2 dùng chung realm và phiên Keycloak với OpsDesk: người đã đăng nhập OpsDesk được
 // chuyển qua Keycloak rồi quay lại ngay, không phải nhập lại mật khẩu. Token chỉ ở trong bộ nhớ.
 import Keycloak from 'keycloak-js';
 import { oidcConfig } from './runtime-config';
