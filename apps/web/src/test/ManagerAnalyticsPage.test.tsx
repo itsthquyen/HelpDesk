@@ -135,7 +135,7 @@ it("waits for an explicit request and renders Vietnamese AI with SQL evidence, w
   expect(screen.getByText("Chưa có dữ liệu")).toBeInTheDocument();
   expect(document.body.textContent).not.toContain("evidence_ids");
   expect(
-    screen.getByTitle("Bảng báo cáo vận hành DX-Desk"),
+    screen.getByTitle("Bảng báo cáo vận hành OpsDesk"),
   ).toBeInTheDocument();
 });
 it("prevents duplicate analysis, shows progress and retries safely after a provider failure", async () => {
@@ -166,7 +166,7 @@ it("prevents duplicate analysis, shows progress and retries safely after a provi
     await screen.findByText("Gateway AI không xác thực được."),
   ).toBeInTheDocument();
   expect(
-    screen.getByTitle("Bảng báo cáo vận hành DX-Desk"),
+    screen.getByTitle("Bảng báo cáo vận hành OpsDesk"),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Phân tích số liệu" }));
   await screen.findByText("Cần rà soát hàng chờ tiếp nhận.");
@@ -197,7 +197,7 @@ it("keeps SQL available without AI and reload clears old AI analysis", async () 
   await waitFor(() => expect(button).toBeEnabled());
   fireEvent.click(button);
   await screen.findByText("Cần rà soát hàng chờ tiếp nhận.");
-  fireEvent.load(screen.getByTitle("Bảng báo cáo vận hành DX-Desk"));
+  fireEvent.load(screen.getByTitle("Bảng báo cáo vận hành OpsDesk"));
   fireEvent.click(screen.getByRole("button", { name: "Tải lại báo cáo" }));
   await waitFor(() =>
     expect(

@@ -26,7 +26,7 @@ export const NotFoundPage: React.FC = () => {
       <p data-numeric className="font-mono text-sm font-medium text-content-muted">Lỗi 404</p>
       <h1 className="dx-page-title mt-2">Không tìm thấy trang yêu cầu</h1>
       <p className="mt-2 text-sm leading-relaxed text-content-muted">
-        Đường dẫn bạn truy cập không tồn tại hoặc đã được di chuyển trong hệ thống DX-Desk.
+        Đường dẫn bạn truy cập không tồn tại hoặc đã được di chuyển trong hệ thống OpsDesk.
       </p>
       <Link
         to="/"

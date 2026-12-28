@@ -137,7 +137,7 @@ it('device actions link to the device app and do not claim a task was created',(
 
 it.each(['complete', 'interrupted'] as const)('keeps internal processing steps out of %s turns, including saved history', (status) => {
   render(<MemoryRouter><ol><AssistantTurn busy={false} onDecide={vi.fn()} turn={{
-    id: 'saved-turn', question: 'Cách dùng DX-Desk?', answer: 'Mở trang tạo phiếu hỗ trợ.', status,
+    id: 'saved-turn', question: 'Cách dùng OpsDesk?', answer: 'Mở trang tạo phiếu hỗ trợ.', status,
     created_at: '2026-11-30T00:00:00Z', metadata: {
       steps: ['Đang tìm bài Wiki liên quan', 'Tạo phiếu'],
       sources: [{ title: 'Hướng dẫn VPN', url: 'https://wiki.example.test/en/ho-tro/vpn' }],

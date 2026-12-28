@@ -29,7 +29,7 @@ describe('Danh mục dữ liệu công khai', () => {
     }));
     vi.stubGlobal('fetch', fetcher);
     render(<DataCatalogPage />);
-    expect(screen.getByRole('heading', { name: 'Danh mục dữ liệu DX-Desk' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Danh mục dữ liệu OpsDesk' })).toBeVisible();
     const section = within(screen.getByRole('region', { name: 'Ba bộ dữ liệu DCAT' }));
     expect(await section.findAllByText('Dữ liệu giả lập')).toHaveLength(3);
     expect(section.getAllByRole('link', { name: 'CC0 1.0' })).toHaveLength(3);

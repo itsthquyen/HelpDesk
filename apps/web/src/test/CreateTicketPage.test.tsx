@@ -334,7 +334,7 @@ describe('CreateTicketPage — trường động theo requirement_fields (W3-04)
       target: { value: 'Tôi cần truy cập hệ thống nội bộ từ nhà trong tháng 11.' },
     });
     fireEvent.change(screen.getByLabelText(/Lý do cần VPN/), {
-      target: { value: 'Làm việc từ xa cho dự án DX-Desk' },
+      target: { value: 'Làm việc từ xa cho dự án OpsDesk' },
     });
     fireEvent.change(screen.getByLabelText(/Ngày hết hạn mong muốn/), {
       target: { value: '2026-11-30' },
@@ -350,7 +350,7 @@ describe('CreateTicketPage — trường động theo requirement_fields (W3-04)
         title: 'Cần VPN để làm việc từ xa',
         description: 'Tôi cần truy cập hệ thống nội bộ từ nhà trong tháng 11.',
         priority: 'normal',
-        fields: { reason: 'Làm việc từ xa cho dự án DX-Desk', valid_until: '2026-11-30' },
+        fields: { reason: 'Làm việc từ xa cho dự án OpsDesk', valid_until: '2026-11-30' },
       });
     });
   });
