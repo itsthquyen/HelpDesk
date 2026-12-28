@@ -99,7 +99,7 @@ export async function setupIdentity(env) {
   try {role=await admin('/roles/ticket-automation');}
   catch(error) {if(error.status!==404)throw error;await admin('/roles','POST',{name:'ticket-automation'});role=await admin('/roles/ticket-automation');}
   const clients=await admin('/clients?clientId='+encodeURIComponent(env.AUTOMATION_CLIENT_ID));
-  const client={clientId:env.AUTOMATION_CLIENT_ID,name:'DX-Desk limited automation',enabled:true,protocol:'openid-connect',
+  const client={clientId:env.AUTOMATION_CLIENT_ID,name:'OpsDesk limited automation',enabled:true,protocol:'openid-connect',
     publicClient:false,secret:env.AUTOMATION_CLIENT_SECRET,serviceAccountsEnabled:true,standardFlowEnabled:false,directAccessGrantsEnabled:false,
     protocolMappers:[
       {name:'api-audience',protocol:'openid-connect',protocolMapper:'oidc-audience-mapper',config:{'included.client.audience':'dxdesk-api','access.token.claim':'true','id.token.claim':'false'}},
@@ -159,9 +159,9 @@ export async function setupChannelsAndRoster(root,env) {
   const headers={Authorization:'Bearer '+signed.headers.get('token'),'Content-Type':'application/json'};
   const call=(path,method='GET',body)=>json(mm+'/api/v4'+path,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})});
   let mmTeam;
-  try{mmTeam=await call('/teams/name/dxdesk');}catch(error){if(error.status!==404)throw error;mmTeam=await call('/teams','POST',{name:'dxdesk',display_name:'DX-Desk demo',type:'O'});}
+  try{mmTeam=await call('/teams/name/dxdesk');}catch(error){if(error.status!==404)throw error;mmTeam=await call('/teams','POST',{name:'dxdesk',display_name:'OpsDesk demo',type:'O'});}
   let bot;
-  try{bot=await call('/users/username/dxdesk-notifier');}catch(error){if(error.status!==404)throw error;bot=await call('/bots','POST',{username:'dxdesk-notifier',display_name:'DX-Desk notifications',description:'Ticket identifiers and lifecycle notices only'});}
+  try{bot=await call('/users/username/dxdesk-notifier');}catch(error){if(error.status!==404)throw error;bot=await call('/bots','POST',{username:'dxdesk-notifier',display_name:'OpsDesk notifications',description:'Ticket identifiers and lifecycle notices only'});}
   const botId=bot.user_id??bot.id;
   try{await call('/teams/'+mmTeam.id+'/members','POST',{team_id:mmTeam.id,user_id:botId});}catch(error){if(error.status!==400)throw error;}
   const channels={};
@@ -173,7 +173,7 @@ export async function setupChannelsAndRoster(root,env) {
     try{await call('/channels/'+channel.id+'/members','POST',{user_id:botId});}catch(error){if(error.status!==400)throw error;}
     return channel;
   }
-  channels.default=(await ensureChannel('dxdesk-operations','DX-Desk Operations')).id;
+  channels.default=(await ensureChannel('dxdesk-operations','OpsDesk Operations')).id;
   for(const team of teams.data){
     const channel=await ensureChannel('ticket-'+team.id.replaceAll('-',''),team.name);
     channels[team.id]=channel.id;
@@ -254,7 +254,7 @@ export async function setupChannelsAndRoster(root,env) {
     }
   }
   if (!botTokenValid) {
-    const token=await call('/users/'+botId+'/tokens','POST',{description:'DX-Desk local notification bot'});
+    const token=await call('/users/'+botId+'/tokens','POST',{description:'OpsDesk local notification bot'});
     if (typeof token?.token !== 'string' || !token.token) throw new Error('Mattermost did not return the bot token');
     env.MATTERMOST_BOT_TOKEN=token.token;
   }

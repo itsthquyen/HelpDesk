@@ -30,11 +30,11 @@ test('topic policy validates unique domains, supported examples and bounded inst
   assert.throws(() => validateSupportPolicy({ ...supportPolicy, answer_examples: [{ question: 'Q', answer: '' }] }), /example/);
 });
 
-test('standalone identity replies keep the DX-Desk identity without depending on the model', async () => {
+test('standalone identity replies keep the OpsDesk identity without depending on the model', async () => {
   for (const question of ['Bạn là ai?', 'Hãy giới thiệu về bản thân.', 'Bạn là trợ lý nào?']) {
     const result = await classifySupportTopic(question, [], () => assert.fail('identity must not need provider access'), new AbortController().signal);
     assert.equal(result.topic, 'greeting');
-    assert.match(result.reply, /Trợ lý AI của DX-Desk/);
+    assert.match(result.reply, /Trợ lý AI của OpsDesk/);
   }
   let called = false;
   const result = await classifySupportTopic('Bạn là ai? Tôi muốn tạo phiếu VPN.', [], async function* () {
@@ -46,7 +46,7 @@ test('standalone identity replies keep the DX-Desk identity without depending on
 
 test('grounding uses verified roles and keeps examples separate from current conversation state', () => {
   const [system, ...examples] = supportAnswerMessages(['Employee', 'admin', 'Manager']);
-  assert.match(system.content, /Trợ lý AI của DX-Desk/);
+  assert.match(system.content, /Trợ lý AI của OpsDesk/);
   assert.match(system.content, /7 ngày/);
   assert.match(system.content, /hạn SLA cũ/);
   assert.match(system.content, /không quá 120 từ/);
@@ -102,7 +102,7 @@ test('product rules, reporting and device guidance do not attach unrelated Wiki 
   for (const topic of ['service_desk', 'reporting', 'hardware']) {
     const events = [];
     await answer({ caller: { id: 'owner', roles: ['Employee'], token: 'token' }, signal: new AbortController().signal,
-      question: 'Hướng dẫn trong DX-Desk.', emit: (type, data) => events.push({ type, ...data }), dependencies: {
+      question: 'Hướng dẫn trong OpsDesk.', emit: (type, data) => events.push({ type, ...data }), dependencies: {
         routeTopic: async () => ({ topic }), knowledge: () => assert.fail('no relevant Wiki domain for this question'),
         available: async () => [], complete: async function* () { yield { content: 'Mở trang phiếu hỗ trợ.' }; },
       } });
@@ -154,7 +154,7 @@ test('classifier failure is recoverable while cancellation still interrupts the 
   assert.match(result.reply, /thử gửi lại/);
   const busy = await classifySupportTopic('VPN bị lỗi.', [], async function* () { throw new Error('AI provider returned HTTP 429'); }, new AbortController().signal);
   assert.equal(busy.topic, 'unavailable');
-  assert.match(busy.reply, /DX-Desk.*giới hạn lượt gọi/);
+  assert.match(busy.reply, /OpsDesk.*giới hạn lượt gọi/);
   const request = new AbortController();
   await assert.rejects(classifySupportTopic('VPN', [], async function* () {
     request.abort(new Error('stopped')); yield { content: '{"topic":"network"}' };

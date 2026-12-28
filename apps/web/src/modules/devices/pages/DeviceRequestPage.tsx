@@ -422,7 +422,7 @@ export const DeviceRequestPage: React.FC<DeviceRequestPageProps> = ({ embedded =
         <div className="min-w-0">
           <h2 id="device-workspace-title" className="text-[0.8125rem] font-semibold text-content">Không gian cấp phát thiết bị</h2>
           <p id="device-workspace-description" className="text-xs text-content-muted">
-            Gửi đề nghị, duyệt, chuẩn bị và bàn giao trong ứng dụng chuyên biệt, dùng chung tài khoản và dữ liệu với DX-Desk.
+            Gửi đề nghị, duyệt, chuẩn bị và bàn giao trong ứng dụng chuyên biệt, dùng chung tài khoản và dữ liệu với OpsDesk.
           </p>
         </div>
         <a href="/thiet-bi/" target="_blank" rel="noopener noreferrer"

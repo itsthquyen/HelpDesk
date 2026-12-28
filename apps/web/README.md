@@ -1,6 +1,6 @@
-# DX-Desk Web
+# OpsDesk Web
 
-User interface of **DX-Desk**, the internal IT request desk built on the **DX-OS Open-Core** platform following the
+User interface of **OpsDesk**, the internal IT request desk built on the **DX-OS Open-Core** platform following the
 H-P-D-I model (TLU-OpenCoreSQN). The interface itself is in Vietnamese.
 
 ## Tech stack

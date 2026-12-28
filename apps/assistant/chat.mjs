@@ -118,7 +118,7 @@ export async function answer({ caller, signal, question, authorizationQuestion=q
     return;
   }
   const recentQuestions = history.filter(message => message.role === 'user').slice(-2).map(message => message.content);
-  // Wiki hiện có bài mạng/tài khoản/phần mềm. Quy tắc DX-Desk và thiết bị lấy từ facts đã duyệt,
+  // Wiki hiện có bài mạng/tài khoản/phần mềm. Quy tắc OpsDesk và thiết bị lấy từ facts đã duyệt,
   // tránh gắn các bài Wiki gần nghĩa nhưng không liên quan vào câu trả lời về phiếu/SLA/báo cáo.
   const usesWiki = !topic || ['network', 'identity', 'software'].includes(topic.topic);
   if (usesWiki) emit('step', { label: 'Đang tìm bài Wiki liên quan' });

@@ -66,7 +66,7 @@ export function HomePage() {
           className="rounded-lg border border-edge bg-surface p-6 sm:p-8"
         >
           <h1 id="home-hero-title" className="dx-page-title">
-            Hệ thống hỗ trợ IT nội bộ DX-Desk
+            Hệ thống hỗ trợ IT nội bộ OpsDesk
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-content-muted">
             Gửi sự cố, theo dõi yêu cầu và đề xuất thiết bị trong một không gian

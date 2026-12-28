@@ -51,7 +51,7 @@ export function deviceClient(env = {}) {
   // Cổng Vite dev chỉ có ở máy phát triển, không thêm vào realm của bản Internet.
   const dev = isPublic(env) ? [] : ['http://localhost:5174/thiet-bi/*'];
   return {
-    clientId: DEVICE_CLIENT_ID, name: 'DX-Desk xin cấp thiết bị (ứng dụng 2)', enabled: true, protocol: 'openid-connect',
+    clientId: DEVICE_CLIENT_ID, name: 'OpsDesk xin cấp thiết bị (ứng dụng 2)', enabled: true, protocol: 'openid-connect',
     publicClient: true, standardFlowEnabled: true, directAccessGrantsEnabled: false, implicitFlowEnabled: false,
     serviceAccountsEnabled: false,
     redirectUris: [gateway + '/thiet-bi/*', ...dev], webOrigins: ['+'],

@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://dxdesk.local/config/schema.json",
   "$comment": "SPDX-FileCopyrightText: 2026 TLU-OpenCoreSQN\nSPDX-License-Identifier: Apache-2.0",
-  "title": "DX-Desk enterprise configuration v1",
+  "title": "OpsDesk enterprise configuration v1",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "modules", "teams", "categories", "routing", "sla_policies"],

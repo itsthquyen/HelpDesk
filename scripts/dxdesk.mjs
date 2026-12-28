@@ -210,7 +210,7 @@ if (action === 'up') {
     compose('restart', 'apisix');
     compose('up', '-d', '--wait', 'apisix');
   }
-  console.log(`DX-Desk: ${webPublicUrl(env)}`);
+  console.log(`OpsDesk: ${webPublicUrl(env)}`);
   if (wikiEnabled(env)) console.log(`Wiki.js: ${env.WIKI_PUBLIC_URL}`);
   if (metabaseEnabled(env)) console.log(`Metabase: ${env.METABASE_PUBLIC_URL}`);
 } else if (action === 'migrate') {

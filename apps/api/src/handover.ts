@@ -73,8 +73,8 @@ export function renderHandover(data: HandoverData): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const when = new Date(data.handed_over_at ?? data.created_at);
     const document = new PDFDocument({ size: 'A4', margin: 56, lang: 'vi-VN',
-      info: { Title: `Biên bản bàn giao thiết bị ${handoverCode(data.id)}`, Author: 'DX-Desk', Creator: 'DX-Desk',
-        Producer: 'DX-Desk', CreationDate: when, ModDate: when } });
+      info: { Title: `Biên bản bàn giao thiết bị ${handoverCode(data.id)}`, Author: 'OpsDesk', Creator: 'OpsDesk',
+        Producer: 'OpsDesk', CreationDate: when, ModDate: when } });
     const chunks: Buffer[] = [];
     document.on('data', chunk => chunks.push(chunk as Buffer));
     document.on('end', () => resolve(Buffer.concat(chunks)));
@@ -82,7 +82,7 @@ export function renderHandover(data: HandoverData): Promise<Buffer> {
     document.registerFont('regular', join(FONTS, 'NotoSans-Regular.ttf'));
     document.registerFont('bold', join(FONTS, 'NotoSans-Bold.ttf'));
 
-    document.font('regular').fontSize(10).fillColor('#5f5e5a').text('DX-Desk · Hệ thống hỗ trợ IT nội bộ');
+    document.font('regular').fontSize(10).fillColor('#5f5e5a').text('OpsDesk · Hệ thống hỗ trợ IT nội bộ');
     document.moveDown(1.5).font('bold').fontSize(18).fillColor('#211f1b').text('BIÊN BẢN BÀN GIAO THIẾT BỊ', { align: 'center' });
     document.moveDown(0.3).font('regular').fontSize(11).fillColor('#5f5e5a')
       .text(`Số: ${handoverCode(data.id)}`, { align: 'center' });
@@ -106,7 +106,7 @@ export function renderHandover(data: HandoverData): Promise<Buffer> {
       .text(data.handed_over_by_name ?? UNKNOWN, left, signatures + 70, { width: width / 2, align: 'center' });
     document.text(data.requester_name ?? UNKNOWN, left + width / 2, signatures + 70, { width: width / 2, align: 'center' });
     document.fontSize(9).text(
-      'Biên bản sinh tự động từ lịch sử xử lý trong DX-Desk; người và thời điểm lấy từ nhật ký do hệ thống ghi.',
+      'Biên bản sinh tự động từ lịch sử xử lý trong OpsDesk; người và thời điểm lấy từ nhật ký do hệ thống ghi.',
       left, document.page.height - document.page.margins.bottom - 24, { width, align: 'center' });
     document.end();
   });

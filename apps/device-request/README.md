@@ -1,12 +1,12 @@
 # Device request (app 2)
 
-The second application on DX-Desk's Tier 1, built to prove the shared platform: it has **no back end of its own** and
+The second application on OpsDesk's Tier 1, built to prove the shared platform: it has **no back end of its own** and
 uses only the existing Keycloak + APISIX + PostgREST + RLS. The user interface is in Vietnamese
 ("Xin cấp thiết bị").
 
 - React 18 + TypeScript + Vite 7 + Tailwind 4, served by nginx under `/thiet-bi/` behind APISIX.
 - Sign-in: public Keycloak client `dxdesk-device` (Authorization Code + PKCE S256), same realm and same session as
-  DX-Desk. Tokens are kept in memory only.
+  OpsDesk. Tokens are kept in memory only.
 - Data: `GET/POST /rest/device_requests`, `POST /rest/rpc/transition_device_request`,
   `GET /rest/device_request_events` with the user's token. PostgreSQL decides who can see and do what
   (migration 018, policy 003); `src/workflow.ts` only chooses which buttons to show.

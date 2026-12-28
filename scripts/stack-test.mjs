@@ -116,7 +116,7 @@ try {
     assert.equal(link.status, 201);
     const response = await fetch(gateway + link.data.url);
     assert.equal(response.status, 200);
-    assert.equal(await response.text(), 'DX-Desk clean attachment acceptance');
+    assert.equal(await response.text(), 'OpsDesk clean attachment acceptance');
   });
   const body = {
     category_id: '10000000-0000-4000-8000-000000000001',
@@ -140,7 +140,7 @@ try {
     assert.equal(Number(created.sla_paused_ms), 0, 'ticket vừa tạo chưa tạm dừng đếm SLA');
   });
   await check('Real ClamAV scan and SeaweedFS upload', async () => {
-    const contents = 'DX-Desk clean attachment acceptance';
+    const contents = 'OpsDesk clean attachment acceptance';
     const upload = content => request(`/api/tickets/${created.id}/attachments`, tokenA, {
       file_name: 'acceptance.txt', content_type: 'text/plain',
       content_base64: Buffer.from(content).toString('base64'),

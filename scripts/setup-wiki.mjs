@@ -44,7 +44,7 @@ export function wikiIndexEnabled(env) {
 }
 
 async function setupWikiIndex(root, env, gql, ensure, groupList, updateGroup) {
-  const name = 'DX-Desk Wiki Index';
+  const name = 'OpsDesk Wiki Index';
   const permissions = ['read:pages', 'read:source', 'manage:pages'];
   let group = (await groupList()).find(item => item.name === name);
   if (!group) {
@@ -103,7 +103,7 @@ async function json(url, options = {}) {
 export function wikiClient(env) {
   const wiki = env.WIKI_PUBLIC_URL.replace(/\/+$/, '');
   return {
-    clientId: WIKI_CLIENT_ID, name: 'Wiki.js tri thức DX-Desk', enabled: true, protocol: 'openid-connect',
+    clientId: WIKI_CLIENT_ID, name: 'Wiki.js tri thức OpsDesk', enabled: true, protocol: 'openid-connect',
     publicClient: false, secret: env.WIKI_CLIENT_SECRET, standardFlowEnabled: true,
     directAccessGrantsEnabled: false, serviceAccountsEnabled: false, implicitFlowEnabled: false,
     redirectUris: [`${wiki}/login/${WIKI_STRATEGY_KEY}/callback`], webOrigins: [wiki],
@@ -251,7 +251,7 @@ export async function setupWiki(root, env) {
     s: [strategy(WIKI_STRATEGY_KEY, 'oidc', 'Tài khoản tổ chức (Keycloak)', 0, config, true),
       strategy('local', 'local', 'Quản trị cục bộ', 1, {}, false)],
   })).authentication.updateStrategies, 'Chiến lược đăng nhập');
-  ensure((await gql(`mutation($h:String!){site{updateConfig(host:$h,title:"DX-Desk Tri thức",company:"TLU-OpenCoreSQN",
+  ensure((await gql(`mutation($h:String!){site{updateConfig(host:$h,title:"OpsDesk Tri thức",company:"TLU-OpenCoreSQN",
     contentLicense:"ccby",authAutoLogin:true,authHideLocal:false){responseResult{succeeded message}}}}`, { h: publicUrl })).site.updateConfig, 'Cấu hình site');
 
   const existing = (await gql('{pages{list(limit:500){id path locale}}}')).pages.list;
@@ -273,7 +273,7 @@ export async function setupWiki(root, env) {
       {responseResult{succeeded message}}}}`, { id: page.id, ...fields })).pages.update, `Cập nhật bài ${article.path}`);
     updated++;
   }
-  // An old page can contain operator edits or be linked from outside DX-Desk.
+  // An old page can contain operator edits or be linked from outside OpsDesk.
   // The database and home page reference the replacement without deleting that content.
   if (wikiIndexEnabled(env)) await setupWikiIndex(root, env, gql, ensure, groupList, updateGroup);
   console.log(`Wiki.js: SSO Keycloak, nhóm theo vai trò; bài mới ${created}, cập nhật ${updated}.`);

@@ -85,15 +85,15 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileNav, isMobileNavOp
 
           <Link
             to="/"
-            aria-label="DX-Desk - Trang chủ"
+            aria-label="OpsDesk - Trang chủ"
             className="group flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md p-1 -m-1 transition-colors shrink-0"
           >
             <div aria-hidden="true" className="w-8 h-8 rounded-md bg-primary flex items-center justify-center font-bold text-white text-sm shrink-0 group-hover:bg-primary-hover transition-colors">
-              DX
+              OD
             </div>
             <div className="hidden sm:flex flex-col">
               <span className="text-base font-semibold tracking-tight text-content leading-tight group-hover:text-primary-ink transition-colors">
-                DX-Desk
+                OpsDesk
               </span>
               <span className="text-xs text-content-muted hidden lg:block leading-none">
                 Hỗ trợ IT nội bộ
@@ -140,7 +140,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileNav, isMobileNavOp
                 ? 'bg-surface border-edge text-content-muted'
                 : 'bg-status-danger-bg border-status-danger-border text-status-danger'
             }`}
-            title={healthError ? 'Không kết nối được máy chủ DX-Desk' : 'Trạng thái dịch vụ máy chủ DX-Desk'}
+            title={healthError ? 'Không kết nối được máy chủ OpsDesk' : 'Trạng thái dịch vụ máy chủ OpsDesk'}
           >
             <span
               aria-hidden="true"

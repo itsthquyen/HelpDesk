@@ -25,7 +25,7 @@ const generated = ['AUTOMATION_CLIENT_SECRET', 'AUTOMATION_WEBHOOK_KEY',
   'MATTERMOST_ADMIN_PASSWORD', 'MATTERMOST_DEMO_PASSWORD',
   'WIKI_DB_PASSWORD', 'WIKI_ADMIN_PASSWORD', 'WIKI_CLIENT_SECRET', 'ASSISTANT_ACTION_KEY',
   'METABASE_DB_PASSWORD', 'METABASE_REPORTING_PASSWORD', 'METABASE_ADMIN_PASSWORD', 'METABASE_EMBED_SECRET'];
-// DXDESK_PUBLIC_URL: origin của DX-Desk (APISIX) mà trình duyệt mở; bắt buộc ở public (W6-06).
+// DXDESK_PUBLIC_URL: origin của OpsDesk (APISIX) mà trình duyệt mở; bắt buộc ở public (W6-06).
 const urlKeys = ['KEYCLOAK_PUBLIC_URL', 'WEB_KEYCLOAK_URL', 'DXDESK_PUBLIC_URL', 'WIKI_PUBLIC_URL', 'METABASE_PUBLIC_URL'];
 
 // Compose shell values win, including empty strings. Do not copy the entire process

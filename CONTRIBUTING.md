@@ -1,6 +1,6 @@
 # Contributing guide
 
-This guide is for team members who change DX-Desk code, configuration or documentation.
+This guide is for team members who change OpsDesk code, configuration or documentation.
 For installation and operations see the [README](README.md) and [docs/cai-dat.md](docs/cai-dat.md);
 the documentation index is [docs/README.md](docs/README.md).
 
@@ -48,7 +48,7 @@ each package has its own lockfile, so run npm with `--prefix` (for example `npm 
 5. **Pull request** into `main` using the template, with `Closes #<number>`. At least one reviewer and a green
    CI are required. `main` is the integration branch; never push to it directly.
 
-CI runs for every pull request and on pushes to `main`, `feature/**` and the `develop-*` branches declared in
+CI runs for every pull request and on pushes to `main`, `develop`, `develop-*` and `feature/**`, as declared in
 [.github/workflows/ci.yml](.github/workflows/ci.yml). A green build or a ticked checkbox is not acceptance:
 in the pull request, record the SHA you ran and the evidence (commands, results, reports in `.local/reports/`
 or CI artifacts).

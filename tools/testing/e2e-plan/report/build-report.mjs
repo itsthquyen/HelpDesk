@@ -133,7 +133,7 @@ const e2eCounts = { 'Phiếu [E2E] đã tạo': psql("SELECT count(*) FROM publi
 const pw = run('node', ['-e', "console.log(require('./tools/testing/node_modules/@playwright/test/package.json').version)"]);
 
 // ---- 5. Excel ----
-const wb = new ExcelJS.Workbook(); wb.creator = 'Kiểm thử E2E DX-Desk'; wb.created = today;
+const wb = new ExcelJS.Workbook(); wb.creator = 'Kiểm thử E2E OpsDesk'; wb.created = today;
 const FONT = { name: 'Segoe UI', size: 10 };
 const headerStyle = cell => { cell.font = { ...FONT, bold: true, color: { argb: 'FFFFFFFF' } }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F4E79' } }; cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } }; };
 const bodyStyle = (cell, wrap = true) => { cell.font = FONT; cell.alignment = { vertical: 'top', wrapText: wrap }; cell.border = { top: { style: 'hair' }, left: { style: 'hair' }, bottom: { style: 'hair' }, right: { style: 'hair' } }; };
@@ -143,7 +143,7 @@ const statusCell = cell => { const s = cell.value; cell.fill = { type: 'pattern'
 const ov = wb.addWorksheet('Tổng quan', { views: [{ showGridLines: false }] });
 ov.columns = [{ width: 30 }, { width: 18 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }];
 ov.mergeCells('A1:I1'); ov.getCell('A1').value = 'BÁO CÁO KIỂM THỬ E2E — DX-DESK'; ov.getCell('A1').font = { name: 'Segoe UI', size: 18, bold: true, color: { argb: 'FF1F4E79' } };
-const info = [['Dự án', 'DX-Desk — hệ thống hỗ trợ IT nội bộ'], ['Phiên bản (mã commit)', `${sha}${dirty ? ` (+${dirty} tệp chưa commit)` : ''}`], ['Nhánh', branch], ['Ngày chạy', `${raw.started?.slice(0, 10) ?? stamp} — báo cáo lập ${stamp}`],
+const info = [['Dự án', 'OpsDesk — hệ thống hỗ trợ IT nội bộ'], ['Phiên bản (mã commit)', `${sha}${dirty ? ` (+${dirty} tệp chưa commit)` : ''}`], ['Nhánh', branch], ['Ngày chạy', `${raw.started?.slice(0, 10) ?? stamp} — báo cáo lập ${stamp}`],
   ['Công cụ', `Playwright ${pw} (Chromium), Node ${process.version}`], ['Môi trường', 'Stack Docker cục bộ (Keycloak, APISIX, API, PostgreSQL/PostgREST, Node-RED, Mattermost, Metabase, Wiki.js, ClamAV, SeaweedFS, trợ lý AI)'], ['Kế hoạch', 'docs/ke-hoach-e2e.md']];
 info.forEach(([k, v], i) => { const r = 3 + i; ov.getCell(`A${r}`).value = k; ov.getCell(`A${r}`).font = { ...FONT, bold: true }; ov.mergeCells(`B${r}:I${r}`); ov.getCell(`B${r}`).value = v; ov.getCell(`B${r}`).font = FONT; ov.getCell(`B${r}`).alignment = { wrapText: true, vertical: 'top' }; });
 let r = 11; const total = cases.length, ran = total - (overall['Chưa chạy'] ?? 0);
@@ -182,7 +182,7 @@ gd.mergeCells('A1:C1'); gd.getCell('A1').value = 'HƯỚNG DẪN CHUNG CHO NGƯ�
 gText('Cột "Các bước thực hiện chi tiết" của sheet Testcase viết từng cú bấm. Những chỗ ghi "xem Hướng dẫn chung" nghĩa là làm theo các mục dưới đây. Mỗi testcase làm xong, hãy chụp màn hình kết quả và đối chiếu với cột "Kết quả mong đợi".');
 gd.addRow([]);
 gTitle('1. Cách đăng nhập vào hệ thống');
-gText('1) Mở trình duyệt Chrome hoặc Edge, vào địa chỉ http://localhost:9080 (hệ thống DX-Desk phải đang chạy).\n2) Bấm nút "Đăng nhập hệ thống (SSO)" ở trang chủ. Trình duyệt chuyển sang màn hình "Sign in to your account" của Keycloak.\n3) Gõ tên tài khoản vào ô "Username or email" (ví dụ e2e.emp.a), gõ mật khẩu vào ô "Password", bấm "Sign In". Mật khẩu của các tài khoản kiểm thử e2e.* dùng chung một mật khẩu do người phụ trách kiểm thử cung cấp (không ghi trong báo cáo này).\n4) Đăng nhập thành công khi quay về DX-Desk, thấy tên tài khoản kèm nhãn vai trò ở góc phải trên cùng và nút "Đăng xuất".');
+gText('1) Mở trình duyệt Chrome hoặc Edge, vào địa chỉ http://localhost:9080 (hệ thống OpsDesk phải đang chạy).\n2) Bấm nút "Đăng nhập hệ thống (SSO)" ở trang chủ. Trình duyệt chuyển sang màn hình "Sign in to your account" của Keycloak.\n3) Gõ tên tài khoản vào ô "Username or email" (ví dụ e2e.emp.a), gõ mật khẩu vào ô "Password", bấm "Sign In". Mật khẩu của các tài khoản kiểm thử e2e.* dùng chung một mật khẩu do người phụ trách kiểm thử cung cấp (không ghi trong báo cáo này).\n4) Đăng nhập thành công khi quay về OpsDesk, thấy tên tài khoản kèm nhãn vai trò ở góc phải trên cùng và nút "Đăng xuất".');
 gd.addRow([]);
 gTitle('2. Đổi sang tài khoản khác, dùng nhiều tài khoản cùng lúc');
 gText('• Đổi tài khoản: bấm "Đăng xuất" ở góc phải trên cùng, rồi đăng nhập tài khoản mới như mục 1.\n• Dùng hai tài khoản cùng lúc (ví dụ khi hai người thao tác đồng thời): mở thêm một cửa sổ ẩn danh (Ctrl+Shift+N trên Chrome), đăng nhập tài khoản thứ hai ở cửa sổ đó. Cửa sổ thường và cửa sổ ẩn danh không dùng chung phiên đăng nhập.\n• Ca cần "khách" (chưa đăng nhập): luôn dùng cửa sổ ẩn danh mới.');
