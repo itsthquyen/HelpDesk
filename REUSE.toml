@@ -1,0 +1,104 @@
+version = 1
+SPDX-PackageName = "dx-desk"
+SPDX-PackageSupplier = "TLU-OpenCoreSQN"
+SPDX-PackageDownloadLocation = "https://github.com/TLU-OpenCoreSQN/dx-desk"
+
+# W7-03: ảnh chụp giao diện DX-Desk, chỉ dùng phiếu và tài khoản demo giả lập.
+[[annotations]]
+path = ["docs/images/guide-*.png"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 TLU-OpenCoreSQN"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Adobe's unmodified Core14 font-metric permission notice (data, not team code).
+[[annotations]]
+path = ["apps/api/legal/adobe-core14-AFM.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "1985, 1987, 1989, 1990, 1991, 1992, 1993, 1997 Adobe Systems Incorporated"
+SPDX-License-Identifier = "APAFML"
+
+# Verbatim COPYING extracted from the official ClamAV signature archives.
+[[annotations]]
+path = ["docs/legal/clamav-cvd-COPYING.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "1989, 1991 Free Software Foundation, Inc."
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# Tệp không viết được chú thích giấy phép (JSON, Markdown, tệp cấu hình git, tệp giữ chỗ).
+[[annotations]]
+path = [
+  "**/*.json",
+  "**/*.md",
+  "**/.gitkeep",
+  ".gitignore",
+  ".gitattributes",
+  "**/.dockerignore",
+  "LICENSE",
+  "**/LICENSE",
+  "COPYRIGHT.txt",
+  "NOTICE",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 TLU-OpenCoreSQN"
+SPDX-License-Identifier = "Apache-2.0"
+
+# W5-08: bài tri thức nạp vào Wiki.js, phát hành theo CC BY 4.0 (khối sau ghi đè khối trên).
+[[annotations]]
+path = [
+  "docs/wiki/vpn.md",
+  "docs/wiki/email.md",
+  "docs/wiki/wifi.md",
+  "docs/wiki/phan-mem-nghiep-vu.md",
+  "docs/wiki/mat-khau.md",
+  "docs/wiki/phan-mem-ban-quyen.md",
+  "docs/wiki/home.md",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 TLU-OpenCoreSQN"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# W5-03: phông Noto Sans nhúng vào biên bản bàn giao PDF.
+[[annotations]]
+path = ["apps/api/assets/fonts/*"]
+precedence = "override"
+SPDX-FileCopyrightText = "2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["apps/web/public/data/synthetic/*.json"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 TLU-OpenCoreSQN"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ["db/migrations/020_linked_data_catalog.sql"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 TLU-OpenCoreSQN"
+SPDX-License-Identifier = "Apache-2.0"
+
+# W6-15: tệp mẫu và danh sách nhân viên giả lập để nhập vào Keycloak (CSV không ghi được chú thích).
+[[annotations]]
+path = ["config/doanh-nghiep/*.csv"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 TLU-OpenCoreSQN"
+SPDX-License-Identifier = "CC0-1.0"
+
+# Architecture diagram linked from both READMEs.
+[[annotations]]
+path = ["docs/images/architecture.svg", "docs/images/architecture.png"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 TLU-OpenCoreSQN", "Simple Icons contributors"]
+SPDX-License-Identifier = "Apache-2.0 AND CC0-1.0"
+
+# Supplemental distribution notices retain the upstream authors and terms.
+[[annotations]]
+path = ["apps/api/legal/devon-govett-MIT.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "Devon Govett"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["apps/api/legal/brotli-Apache-2.0.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2013 Google Inc."
+SPDX-License-Identifier = "Apache-2.0"

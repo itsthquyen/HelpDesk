@@ -1,0 +1,9 @@
+OpsDesk
+Derived from DX-Desk v1.0.0 (commit 7c2c259), Copyright 2026 TLU-OpenCoreSQN
+https://github.com/TLU-OpenCoreSQN/dx-desk
+Licensed under the Apache License, Version 2.0. See LICENSE and COPYRIGHT.txt.
+
+Changes made in this derivative:
+- Replaced the n8n workflow runtime with Node-RED (Apache-2.0): infra/nodered,
+  config/doanh-nghiep/workflows, Compose services, gateway route, runner
+  scripts, tests and documentation. See docs/adr/0013-node-red-thay-n8n.md.
