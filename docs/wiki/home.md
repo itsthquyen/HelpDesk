@@ -1,14 +1,14 @@
 ---
-title: DX-Desk Tri thức
+title: OpsDesk Tri thức
 description: Trang chủ tri thức hỗ trợ CNTT — tự xử lý sự cố thường gặp trước khi gửi phiếu yêu cầu.
 path: home
 tags: [trang-chu, ho-tro]
 ---
 
-# DX-Desk Tri thức
+# OpsDesk Tri thức
 
 Các bài dưới đây giúp bạn tự xử lý những sự cố CNTT thường gặp. Nếu làm theo bài mà vẫn
-chưa được, hãy gửi phiếu yêu cầu hỗ trợ trên DX-Desk và ghi rõ bạn đã thử những bước nào.
+chưa được, hãy gửi phiếu yêu cầu hỗ trợ trên OpsDesk và ghi rõ bạn đã thử những bước nào.
 
 ## Bài hỗ trợ
 

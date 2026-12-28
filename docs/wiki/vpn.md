@@ -39,6 +39,6 @@ thư mục dùng chung của phòng ban, máy chủ nội bộ) khi đang ở nh
 
 ## Khi nào cần gửi yêu cầu hỗ trợ
 
-Gửi yêu cầu trên DX-Desk, danh mục **Kết nối VPN**, nếu đã làm hết các bước trên mà vẫn lỗi.
+Gửi yêu cầu trên OpsDesk, danh mục **Kết nối VPN**, nếu đã làm hết các bước trên mà vẫn lỗi.
 Ghi kèm phiên bản OpenVPN, dòng lỗi hiển thị và thời điểm xảy ra để kỹ thuật viên tra nhật ký nhanh hơn.
 Không gửi mật khẩu trong nội dung yêu cầu.
