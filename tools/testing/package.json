@@ -1,0 +1,26 @@
+{
+  "name": "@dxdesk/verification",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "integration": "node run-integration.mjs",
+    "check": "node check-config.mjs",
+    "assistant-topics": "node assistant-topics.mjs",
+    "browser": "node browser-smoke.mjs",
+    "e2e": "playwright test",
+    "ui-audit": "node ui-audit.mjs",
+    "native-sso": "node native-sso.mjs",
+    "migrations": "node migration-test.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "embedded-postgres": "17.10.0-beta.17",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "playwright": "1.62.1"
+  }
+}

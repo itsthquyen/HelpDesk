@@ -1,0 +1,152 @@
+[
+  {
+    "id": "dxdeskTicketEvents004",
+    "type": "tab",
+    "label": "DX-Desk ticket events",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "ticket-in",
+    "type": "http in",
+    "z": "dxdeskTicketEvents004",
+    "name": "",
+    "url": "/dxdesk-ticket-events",
+    "method": "post",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "wires": [
+      [
+        "ticket-verify"
+      ]
+    ],
+    "x": 140,
+    "y": 100
+  },
+  {
+    "id": "ticket-verify",
+    "type": "function",
+    "z": "dxdeskTicketEvents004",
+    "name": "Verify internal key",
+    "func": "const key = env.get('DXDESK_WEBHOOK_KEY') || '';\nconst eventId = msg.payload && msg.payload.event_id;\nconst reject = (statusCode, message) => {\n  msg.statusCode = statusCode;\n  msg.headers = {};\n  msg.payload = { statusCode, message };\n  return [null, msg];\n};\nif (key.length < 32 || msg.req.headers['x-dxdesk-webhook-key'] !== key) {\n  return reject(403, 'Internal webhook authentication required');\n}\nif (typeof eventId !== 'string' || !/^[0-9a-f-]{36}$/i.test(eventId)) {\n  return reject(400, 'Invalid event_id');\n}\nmsg.eventId = eventId;\n\nmsg.url = env.get('DXDESK_TOKEN_URL');\nmsg.headers = { 'content-type': 'application/x-www-form-urlencoded' };\nmsg.payload = {\n  grant_type: 'client_credentials',\n  client_id: env.get('DXDESK_CLIENT_ID'),\n  client_secret: env.get('DXDESK_CLIENT_SECRET'),\n};\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "ticket-token"
+      ],
+      [
+        "ticket-out"
+      ]
+    ],
+    "x": 330,
+    "y": 100
+  },
+  {
+    "id": "ticket-token",
+    "type": "http request",
+    "z": "dxdeskTicketEvents004",
+    "name": "Service token",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "wires": [
+      [
+        "ticket-prepare"
+      ]
+    ],
+    "x": 520,
+    "y": 100
+  },
+  {
+    "id": "ticket-prepare",
+    "type": "function",
+    "z": "dxdeskTicketEvents004",
+    "name": "Prepare API call",
+    "func": "if (msg.statusCode !== 200 || !msg.payload || !msg.payload.access_token) {\n  // 502 giữ sự kiện trong outbox để thử lại; không trả nội dung lỗi của Keycloak ra ngoài.\n  msg.statusCode = 502;\n  msg.headers = {};\n  msg.payload = { statusCode: 502, message: 'Service token unavailable' };\n  return [null, msg];\n}\nmsg.url = env.get('DXDESK_API_URL') + '/api/system/events/' + msg.eventId + '/process';\nmsg.headers = { authorization: 'Bearer ' + msg.payload.access_token, 'content-type': 'application/json' };\nmsg.payload = { schema_version: 1 };\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "ticket-apply"
+      ],
+      [
+        "ticket-out"
+      ]
+    ],
+    "x": 710,
+    "y": 100
+  },
+  {
+    "id": "ticket-apply",
+    "type": "http request",
+    "z": "dxdeskTicketEvents004",
+    "name": "Apply durable event",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "wires": [
+      [
+        "ticket-ack"
+      ]
+    ],
+    "x": 900,
+    "y": 100
+  },
+  {
+    "id": "ticket-ack",
+    "type": "function",
+    "z": "dxdeskTicketEvents004",
+    "name": "Durable ACK",
+    "func": "const ok = msg.statusCode >= 200 && msg.statusCode < 300 && msg.payload && typeof msg.payload === 'object';\nmsg.headers = {};\n// Mọi lỗi phía sau thành 502: dispatcher coi 5xx là tạm thời và thử lại có giới hạn.\nmsg.payload = ok ? msg.payload : { statusCode: 502, message: 'Event processing failed' };\nmsg.statusCode = ok ? 200 : 502;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "ticket-out"
+      ]
+    ],
+    "x": 1090,
+    "y": 100
+  },
+  {
+    "id": "ticket-out",
+    "type": "http response",
+    "z": "dxdeskTicketEvents004",
+    "name": "Response",
+    "statusCode": "",
+    "headers": {},
+    "wires": [],
+    "x": 140,
+    "y": 180
+  }
+]

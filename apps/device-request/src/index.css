@@ -1,0 +1,111 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TLU-OpenCoreSQN
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 TLU-OpenCoreSQN (https://github.com/TLU-OpenCoreSQN/dx-desk)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@import "tailwindcss";
+/* Cùng hợp đồng token với apps/web (bản sao giống hệt, xem chú thích đầu tệp).
+   Mọi @import phải đứng trước @config: @import nằm sau một quy tắc khác bị bỏ qua lặng lẽ khi build. */
+@import "./styles/tokens.css";
+@config "../tailwind.config.js";
+
+table,
+[role='table'],
+[role='grid'] {
+  border-collapse: collapse;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-content);
+    background-color: var(--color-background);
+    line-height: 1.6;
+    scroll-padding-top: 3.5rem;
+    caret-color: var(--color-primary);
+    accent-color: var(--color-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-background);
+    color: var(--color-content);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  table,
+  time,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Viền điều khiển 3:1 cho mọi ô nhập, giống apps/web. */
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select, textarea) {
+  border-color: var(--color-edge-control);
+  transition: border-color 150ms ease-in-out;
+}
+:where(input, select, textarea)::placeholder {
+  color: var(--color-content-subtle);
+  opacity: 1;
+}
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select, textarea):focus-visible {
+  border-color: var(--color-ring);
+  outline: 2px solid var(--color-ring);
+  outline-offset: 0;
+}
+:where(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--color-status-danger-solid);
+}
+
+@layer utilities {
+  /* Card phẳng: nền trắng + viền 1px, không bóng, không nâng khi hover. */
+  .dx-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-lg);
+    transition: border-color 150ms ease-in-out, background-color 150ms ease-in-out;
+  }
+
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

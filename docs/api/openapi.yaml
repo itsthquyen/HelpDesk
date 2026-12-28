@@ -1,0 +1,2115 @@
+# SPDX-FileCopyrightText: 2026 TLU-OpenCoreSQN
+# SPDX-License-Identifier: Apache-2.0
+#
+# Copyright 2026 TLU-OpenCoreSQN (https://github.com/TLU-OpenCoreSQN/dx-desk)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+openapi: 3.0.3
+info:
+  title: DX-Desk Service Desk API
+  version: 1.0.0
+  description: >-
+    API tuần 4–5: luồng ticket, queue/team/claim, automation tách khỏi người dùng, outbox, SLA; tuần 5 thêm gợi ý bài Wiki, lượt tự phục vụ và JSON-LD/DCAT công khai tại /ld/* (ngoài tiền tố /api). RLS vẫn bảo vệ dữ liệu.
+servers:
+  - url: http://localhost:9080/api
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: health
+      security: []
+      responses:
+        "200":
+          description: API và database sẵn sàng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ ok ] }
+                  service: { type: string }
+                  version: { type: string }
+        "503": { $ref: "#/components/responses/Error" }
+  /ld/catalog:
+    servers:
+      - url: http://localhost:9080
+    get:
+      operationId: linkedDataCatalog
+      summary: Danh mục DCAT công khai (W5-04)
+      security: []
+      responses:
+        "200":
+          description: dcat:Catalog gồm ba dcat:Dataset dữ liệu giả lập
+          headers:
+            Cache-Control: { schema: { type: string, example: "public, max-age=300" } }
+          content:
+            application/ld+json:
+              schema: { $ref: "#/components/schemas/LinkedDataCatalog" }
+  /ld/{kind}:
+    servers:
+      - url: http://localhost:9080
+    get:
+      operationId: linkedDataCollection
+      summary: Danh sách tài nguyên tham chiếu đang hoạt động
+      security: []
+      parameters:
+        - in: path
+          name: kind
+          required: true
+          schema: { type: string, enum: [ services, request-types, device-types ] }
+      responses:
+        "200":
+          description: Đồ thị JSON-LD của nhóm tài nguyên
+          content:
+            application/ld+json:
+              schema:
+                type: object
+                required: [ "@context", "@id", "@graph" ]
+                properties:
+                  "@context": { type: object }
+                  "@id": { type: string, example: /ld/services }
+                  "@graph":
+                    type: array
+                    items: { type: object }
+        "404": { $ref: "#/components/responses/Error" }
+  /ld/{kind}/{code}:
+    servers:
+      - url: http://localhost:9080
+    get:
+      operationId: linkedDataResource
+      summary: Dịch vụ, loại yêu cầu hoặc loại thiết bị dạng JSON-LD (W5-04)
+      security: []
+      parameters:
+        - in: path
+          name: kind
+          required: true
+          schema: { type: string, enum: [ services, request-types, device-types ] }
+        - in: path
+          name: code
+          required: true
+          schema: { type: string, pattern: "^[a-z][a-z0-9_-]{1,39}$", example: vpn }
+      responses:
+        "200":
+          description: schema:Service, schema:DefinedTerm hoặc schema:Product
+          content:
+            application/ld+json:
+              schema: { $ref: "#/components/schemas/LinkedDataResource" }
+        "404": { $ref: "#/components/responses/Error" }
+  /assistant-sessions:
+    get:
+      operationId: listAssistantSessions
+      summary: Hội thoại riêng của tài khoản hiện tại
+      parameters:
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: 50 hội thoại theo hoạt động gần nhất
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/AssistantSession" } }
+                  has_more: { type: boolean }
+    post:
+      operationId: createAssistantSession
+      summary: Bắt đầu một hội thoại có ngữ cảnh riêng
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                agent_mode: { type: string, enum: [confirm, assist, autonomous], description: Mặc định theo lựa chọn trên server hoặc autonomous. Employee dùng autonomous để tạo phiếu, phản hồi và tạo đề nghị thiết bị của chính mình; assist chỉ dành cho Agent/Manager. }
+      responses:
+        "201":
+          description: Hội thoại mới
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantSession" }
+  /assistant-sessions/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: readAssistantSession
+      summary: Đọc 40 lượt chat gần nhất và tải lịch sử cũ
+      description: Chỉ SELECT dưới owner RLS, không khóa hàng hoặc ghi dữ liệu. Pending hết lease hiển thị interrupted với metadata lỗi cố định; đường ghi vẫn thu hồi lease dưới khóa.
+      parameters:
+        - { name: before, in: query, schema: { type: string, pattern: "^[0-9]{1,18}$" } }
+      responses:
+        "200":
+          description: Tin nhắn theo thứ tự thời gian
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session: { $ref: "#/components/schemas/AssistantSession" }
+                  turns: { type: array, items: { $ref: "#/components/schemas/AssistantTurn" } }
+                  has_more: { type: boolean }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: renameAssistantSession
+      summary: Đổi tên hoặc chế độ thực thi của hội thoại riêng
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              maxProperties: 1
+              oneOf:
+                - required: [title]
+                - required: [agent_mode]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 100 }
+                agent_mode: { type: string, enum: [confirm, assist, autonomous] }
+      responses:
+        "200":
+          description: Hội thoại đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantSession" }
+        "404": { $ref: "#/components/responses/Error" }
+        "403": { description: Employee không được bật chế độ tự phản hồi/nhận phiếu của nhân viên xử lý }
+        "409": { description: Không đổi chế độ khi có lượt trả lời đang chạy }
+    delete:
+      operationId: deleteAssistantSession
+      summary: Xóa hội thoại cùng tin nhắn và bộ nhớ
+      responses:
+        "204": { description: Đã xóa }
+        "404": { $ref: "#/components/responses/Error" }
+  /assistant-sessions/{id}/turns/start:
+    post:
+      operationId: beginAssistantTurn
+      description: Dịch vụ trợ lý gọi với JWT và HMAC ký [owner, start + dấu hai chấm + id, body]. Một hội thoại có một lượt pending. Lease 5 phút.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-DXDesk-Assistant-Proof, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [request_id, question]
+              properties:
+                request_id: { type: string, format: uuid }
+                question: { type: string, minLength: 1, maxLength: 8000 }
+      responses:
+        "200": { description: Lịch sử tin cậy, bộ nhớ và work/work_actions của yêu cầu gần nhất để làm tiếp; hoặc kết quả cũ của request_id }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /assistant-sessions/{id}/turns/{turnId}/finish:
+    post:
+      operationId: finishAssistantTurn
+      description: Endpoint tương thích vẫn yêu cầu JWT và HMAC. Dịch vụ trợ lý lưu qua route nội bộ HMAC để kết quả không phụ thuộc JWT hết hạn giữa stream; vẫn áp dụng RLS và lưu trước sự kiện done.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: turnId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-DXDesk-Assistant-Proof, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answer, status, metadata]
+              properties:
+                answer: { type: string, maxLength: 16000 }
+                status: { type: string, enum: [complete, error, interrupted] }
+                metadata: { type: object, description: Tối đa 96000 ký tự JSON; gồm nhật ký actions và work với yêu cầu gốc cùng thao tác đã hoàn tất. Kết quả applied có sẵn được giữ khi nhận snapshot cũ. }
+                summary: { type: string, maxLength: 12000 }
+                summarized_through: { type: string, pattern: "^[0-9]{1,18}$" }
+      responses:
+        "200": { description: Đã lưu }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /assistant-sessions/proposals/{id}:
+    get:
+      operationId: readConversationProposal
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Đề xuất pending còn hạn hoặc applied kèm result đã lưu kể cả quá hạn; chỉ chủ hội thoại đọc được }
+        "404": { $ref: "#/components/responses/Error" }
+  /assistant-sessions/proposals/{id}/cancel:
+    post:
+      operationId: cancelConversationProposal
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Đề xuất đã hủy }
+        "409": { $ref: "#/components/responses/Error" }
+  /assistant/chat:
+    post:
+      operationId: streamAssistantChat
+      summary: Trợ lý hồ sơ full trả lời và đề xuất hành động qua NDJSON
+      description: Khi có session_id, tác vụ thuộc backend và tiếp tục sau khi client mất kết nối. Tiến độ được lưu để GET hội thoại đọc lại; đóng luồng không phải lệnh Dừng. Chế độ tự động thực hiện nhiều thao tác đã yêu cầu và tổng kết bằng tiếng Việt, tối đa 60 công cụ và 20 thao tác ghi mỗi lượt, vẫn kiểm quyền/phiên bản/quy trình. Lệnh làm tiếp dùng yêu cầu gốc và nhật ký hoàn tất trong cùng chat. Tự động xử lý do backend thực hiện sau checkpoint theo chế độ đã chọn.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 8000 }
+                session_id: { type: string, format: uuid, description: Gửi cùng request_id để tiếp tục hội thoại đã lưu }
+                request_id: { type: string, format: uuid, description: Giữ nguyên khi thử lại cùng tin nhắn }
+      responses:
+        "200":
+          description: Các dòng turn, step, delta, sources, proposal, phase, heartbeat, done hoặc error
+          content:
+            application/x-ndjson:
+              schema: { type: string }
+        "202": { description: Cùng request_id đang chạy; chỉ đọc lại hội thoại, không tạo tác vụ thứ hai }
+        "401": { $ref: "#/components/responses/Error" }
+  /assistant/stop:
+    post:
+      operationId: stopAssistantTurn
+      summary: Chủ hội thoại yêu cầu dừng tác vụ nền, kể cả từ tab mới mở lại
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [session_id, request_id]
+              properties:
+                session_id: { type: string, format: uuid }
+                request_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Lượt xử lý đã kết thúc, trả trạng thái hiện tại }
+        "202": { description: Đã gửi lệnh dừng; đọc hội thoại cho tới khi trạng thái kết thúc }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: Đang ghi nhận hành động; không coi Dừng là hoàn tác thao tác đã được cấp quyền }
+  /assistant/confirm:
+    post:
+      operationId: decideAssistantAction
+      summary: Xác nhận hoặc hủy đề xuất của tài khoản đang đăng nhập
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, approve]
+              properties:
+                id: { type: string, format: uuid }
+                approve: { type: boolean }
+                automatic: { type: boolean, enum: [true], description: Tự thực hiện theo chế độ đã lưu và chế độ tại thời điểm tạo đề xuất; chỉ dùng cùng approve=true }
+      responses:
+        "200": { description: Quyết định và mã phiếu hoặc task; xác nhận lại đề xuất hội thoại applied trả kết quả cũ không gọi công cụ }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: Không thể hủy đề xuất đã applied }
+  /assistant-tools:
+    get:
+      operationId: listAssistantTools
+      summary: Danh sách công cụ theo vai trò của người hỏi
+      responses:
+        "200": { description: Mảng tools chứa các tên công cụ }
+  /assistant-tools/read/{tool}:
+    post:
+      operationId: readRoleScopedAgentData
+      summary: Đọc dữ liệu theo JWT và RLS, không dùng tài khoản quản trị database
+      description: Employee chỉ được list_tickets/get_ticket/list_device_requests/get_device_request trong phạm vi bản ghi của mình. Công cụ tham chiếu, báo cáo và task riêng dành cho staff. Tất cả tham số là chuỗi; bộ lọc không dùng để rỗng. limit tối đa 50, offset phân trang. Không nhận SQL, URL hoặc danh tính thay thế.
+      parameters:
+        - in: path
+          name: tool
+          required: true
+          schema: { type: string, enum: [agent_reference, list_tickets, get_ticket, list_device_requests, get_device_request, operations_report, search_knowledge, list_agent_tasks] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: { type: string } }
+      responses:
+        "200": { description: Dữ liệu theo quyền; danh sách có total và next_offset, chi tiết có lịch sử và metadata tệp }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /assistant-tools/{kind}:
+    post:
+      operationId: executeAssistantTool
+      summary: Chạy công cụ với quyền người hỏi. Công cụ ghi cần chữ ký nội bộ và chế độ thực thi hợp lệ.
+      description: ticket_categories trả biểu mẫu hiện hành. create_ticket nhận category/title/description và fields là chuỗi JSON object; thiếu trường bắt buộc trả 422 và không tạo phiếu hay audit. reply_ticket nhận id/expected_version/message và giữ trạng thái phiếu. create_device_request nhận device_type/quantity/reason dạng chuỗi, số lượng 1–10, thêm device_name (bắt buộc khi device_type=other), tạo Chờ duyệt. Employee chỉ được ba thao tác ghi này trên phiếu/đề nghị của mình; không được tự đổi người tạo/đơn vị, tạo task điều tra, phân công hoặc phê duyệt.
+      parameters:
+        - in: path
+          name: kind
+          required: true
+          schema: { type: string, enum: [ticket_categories, ticket_statistics, similar_tickets, create_ticket, create_device_request, create_task, claim_ticket, reply_ticket, transition_ticket, assign_ticket, transition_device_request] }
+      responses:
+        "200": { description: Kết quả truy vấn hoặc mã phiếu hoặc task }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: Phiếu hoặc đề nghị đã thay đổi, đề xuất hết hạn hoặc xung đột xác nhận }
+        "422": { description: Thiếu thông tin bắt buộc theo biểu mẫu; cần người dùng bổ sung trước khi tạo }
+  /assistant-tools/tasks/{id}:
+    get:
+      operationId: readAssistantTask
+      summary: Người tạo đọc task đã xác nhận
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Task cùng nội dung và nguồn gốc AI }
+        "404": { $ref: "#/components/responses/Error" }
+  /tickets/{id}/ai-suggestion:
+    get:
+      operationId: readTicketAiSuggestion
+      summary: Agent hoặc Manager xem đề xuất phân loại phiếu
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Đề xuất còn hiệu lực gồm id, category_id, team_id, priority và summary }
+        "204": { description: Phiếu không còn đề xuất chờ duyệt }
+        "403": { $ref: "#/components/responses/Error" }
+  /tickets/{id}/ai-suggestion/decision:
+    post:
+      operationId: decideTicketAiSuggestion
+      summary: Áp dụng hoặc bỏ qua đề xuất đúng phiên bản
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, action]
+              properties:
+                id: { type: string, format: uuid }
+                action: { type: string, enum: [accept, ignore] }
+                values:
+                  type: object
+                  required: [category_id, team_id, priority, summary]
+                  properties:
+                    category_id: { type: string, format: uuid }
+                    team_id: { type: string, format: uuid }
+                    priority: { type: string, enum: [low, normal, high] }
+                    summary: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        "204": { description: Đã lưu quyết định }
+        "409": { $ref: "#/components/responses/Error" }
+  /me:
+    get:
+      operationId: me
+      responses:
+        "200":
+          description: Danh tính của token đã xác thực
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  username: { type: string }
+                  assistant_enabled: { type: boolean, description: Tính năng trợ lý AI được bật trong hồ sơ full }
+                  employee_import_enabled: { type: boolean, description: Agent hoặc Manager hoặc tài khoản được cấp quyền employee-import; Agent chỉ nhập Employee }
+                  roles:
+                    type: array
+                    items: { type: string, enum: [ Employee, Agent, Manager ] }
+        "401": { $ref: "#/components/responses/Error" }
+  /employee-imports:
+    get:
+      operationId: listEmployeeImports
+      description: 20 lần nhập gần nhất của chính người gọi; Employee thông thường không có quyền.
+      responses:
+        "200":
+          description: Lịch sử không kèm rows
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/EmployeeImportReport" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /employee-imports/preview:
+    post:
+      operationId: previewEmployeeImport
+      description: Kiểm tra CSV UTF-8 tối đa 1 MiB và 500 dòng, không ghi danh tính. Agent chỉ nhập Employee; Manager hoặc quyền employee-import nhập được ba vai trò DX-Desk.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file_name, csv]
+              properties:
+                file_name: { type: string, minLength: 1, maxLength: 255, pattern: '\.[cC][sS][vV]$' }
+                csv: { type: string, maxLength: 1048576 }
+      responses:
+        "202":
+          description: Đã lưu lần nhập để kiểm tra từng dòng
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeImportReport" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /employee-imports/{id}:
+    get:
+      operationId: getEmployeeImport
+      description: Chỉ chủ sở hữu đọc được kết quả từng dòng và từng bước; tài khoản khác nhận 404.
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: Lần nhập của người gọi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeImportReport" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /employee-imports/{id}/confirm:
+    post:
+      operationId: confirmEmployeeImport
+      description: Kiểm tra lại quyền vai trò hiện tại và dữ liệu danh tính trước khi ghi. Chỉ lần nhập ready được bắt đầu; xác nhận lặp không tạo lại tài khoản. Email cần SMTP của Keycloak.
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [skip_invalid]
+              properties:
+                skip_invalid: { type: boolean }
+      responses:
+        "202":
+          description: Trạng thái và kết quả lần nhập; lỗi email sau khi tạo được tài khoản là partial
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeImportReport" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /analytics/summary:
+    get:
+      operationId: managerAnalyticsSummary
+      description: Manager/full only. SQL aggregates for the whole system, eight completed Vietnam weeks; no ticket contents or employee identities.
+      responses:
+        "200":
+          description: Server-calculated SQL snapshot (no model call)
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsSnapshot" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /analytics/overview:
+    get:
+      operationId: managerAnalyticsOverview
+      description: >-
+        Manager only (mọi profile). Số đếm theo bộ lọc cho trang Báo cáo vận hành, chạy dưới RLS của người gọi;
+        không có định danh cá nhân. Bộ lọc ngày cũng áp cho khối devices; các bộ lọc khác chỉ áp cho phiếu.
+      parameters:
+        - $ref: "#/components/parameters/CreatedFrom"
+        - $ref: "#/components/parameters/CreatedTo"
+        - $ref: "#/components/parameters/CategoryId"
+        - { name: team_id, in: query, schema: { type: string, format: uuid } }
+        - { name: priority, in: query, schema: { type: string, enum: [ low, normal, high, critical ] } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Số liệu tổng hợp
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [generated_at, filters, totals, devices, by_status, by_priority, by_category, by_team]
+                properties:
+                  generated_at: { type: string, format: date-time }
+                  filters: { type: object, additionalProperties: { type: string }, description: Bộ lọc đã áp dụng }
+                  totals:
+                    type: object
+                    required: [total, open, resolved, cancelled, breached, at_risk, avg_resolution_hours]
+                    properties:
+                      total: { type: integer }
+                      open: { type: integer }
+                      resolved: { type: integer, description: resolved hoặc closed }
+                      cancelled: { type: integer }
+                      breached: { type: integer }
+                      at_risk: { type: integer }
+                      avg_resolution_hours: { type: number, nullable: true, description: Từ lúc tạo đến lần chuyển resolved gần nhất }
+                  devices:
+                    type: object
+                    required: [total, pending, approved, rejected, fulfilling]
+                    properties:
+                      total: { type: integer }
+                      pending: { type: integer }
+                      approved: { type: integer }
+                      rejected: { type: integer }
+                      fulfilling: { type: integer, description: preparing hoặc handed_over }
+                  by_status: { $ref: "#/components/schemas/CountBucket" }
+                  by_priority: { $ref: "#/components/schemas/CountBucket" }
+                  by_category: { $ref: "#/components/schemas/CountBucket" }
+                  by_team: { $ref: "#/components/schemas/CountBucket" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /notifications:
+    get:
+      operationId: listNotifications
+      description: >-
+        Thông báo trong ứng dụng của người gọi (migration 042), mới nhất trước. Quyền đọc do RLS: gửi thẳng cho người gọi
+        hoặc theo vai trò Manager (cùng đơn vị nếu có)/Admin; không gồm thông báo do chính người gọi gây ra; ẩn sau 30 ngày
+        và bị xóa dần khi có thông báo mới (migration 044).
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+        - { name: unread, in: query, schema: { type: string, enum: ['1', 'true'] }, description: Chỉ lấy thông báo chưa đọc }
+        - { name: group, in: query, schema: { type: string, enum: [ticket, sla, device, account] } }
+      responses:
+        "200":
+          description: Danh sách đã phân trang; total đếm sau bộ lọc
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total, limit, offset]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Notification" } }
+                  total: { type: integer, minimum: 0 }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /notifications/unread-count:
+    get:
+      operationId: countUnreadNotifications
+      responses:
+        "200":
+          description: Số thông báo chưa đọc mà người gọi được xem
+          content:
+            application/json:
+              schema: { type: object, required: [count], properties: { count: { type: integer, minimum: 0 } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      responses:
+        "200":
+          description: Số thông báo vừa được đánh dấu đã đọc
+          content:
+            application/json:
+              schema: { type: object, required: [marked], properties: { marked: { type: integer, minimum: 0 } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      description: Idempotent. Thông báo không tồn tại, đã hết hạn hoặc RLS không cho xem trả 404.
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: Đã đánh dấu đọc
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, read]
+                properties:
+                  id: { type: string, format: uuid }
+                  read: { type: boolean, enum: [true] }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /analytics/analysis:
+    post:
+      operationId: managerAnalyticsAnalysis
+      description: Manager/full only. Reads fresh SQL; client metrics/prompt are never used. Read-only AI observations and improvement proposals, with SQL evidence. Empty data makes no model call. Cache/coalescing and quotas are per API process.
+      responses:
+        "200":
+          description: Validated analysis (or insufficient_data) and its authoritative snapshot
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [snapshot, analysis, generated_at, status, cached]
+                properties:
+                  snapshot: { $ref: "#/components/schemas/AnalyticsSnapshot" }
+                  analysis:
+                    allOf: [{ $ref: "#/components/schemas/AnalyticsAnalysis" }]
+                    nullable: true
+                  generated_at: { type: string, format: date-time }
+                  status: { type: string, enum: [complete, insufficient_data] }
+                  cached: { type: boolean }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /analytics/embed:
+    get:
+      operationId: managerAnalyticsEmbed
+      description: Manager nhận URL nhúng Metabase có chữ ký và hết hạn sau 5 phút. Cần hồ sơ full.
+      responses:
+        "200":
+          description: URL iframe, không lưu bộ nhớ đệm
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string, format: uri }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /categories:
+    get:
+      operationId: categories
+      responses:
+        "200":
+          description: Danh mục đang hoạt động
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        code: { type: string }
+                        name: { type: string }
+                        description: { type: string }
+                        requirement_fields:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              key: { type: string }
+                              label: { type: string }
+                              required: { type: boolean }
+                              placeholder: { type: string, description: "Ví dụ trong ô nhập (không bắt buộc, từ cấu hình doanh nghiệp)." }
+                              hint: { type: string, description: "Dòng giải thích dưới ô nhập (không bắt buộc, từ cấu hình doanh nghiệp)." }
+        "401": { $ref: "#/components/responses/Error" }
+  /categories/{id}/articles:
+    get:
+      operationId: categoryArticles
+      description: W5-08. Bài Wiki.js gợi ý cho danh mục, theo bảng ánh xạ category_articles. `url` là null khi API chưa có WIKI_PUBLIC_URL.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Bài gợi ý theo thứ tự hiển thị
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        slug: { type: string }
+                        title: { type: string }
+                        summary: { type: string }
+                        url: { type: string, format: uri, nullable: true }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /self-service:
+    post:
+      operationId: recordSelfService
+      description: >-
+        W5-08. Ghi một lượt "Đã tự xử lý được"; không tạo ticket. Chủ thể lấy từ JWT, không nhận user_id.
+        Mỗi người chỉ đọc được lượt của mình (RLS); số liệu tổng hợp ở view reporting.self_service_weekly.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [category_id, article_id]
+              properties:
+                category_id: { type: string, format: uuid }
+                article_id: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Lượt tự phục vụ đã ghi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  category_id: { type: string, format: uuid }
+                  article_id: { type: string, format: uuid }
+                  created_at: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /tickets:
+    get:
+      operationId: listTickets
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+        - in: query
+          name: queue
+          schema:
+            type: string
+            enum:
+              - my_open
+              - team_unassigned
+              - team_assigned
+              - pending_approval
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: team_id
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: assignee_id
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: assignee
+          schema:
+            type: string
+            enum:
+              - me
+        - in: query
+          name: q
+          description: >-
+            Tìm không phân biệt hoa thường trong tiêu đề, mô tả, mã phiếu, tên người phụ trách, tên nhóm và
+            tên người yêu cầu. Ký tự đại diện của người dùng được thoát; chuỗi rỗng bị bỏ qua.
+          schema:
+            type: string
+            maxLength: 200
+        - in: query
+          name: priority
+          schema:
+            type: string
+            enum: [ low, normal, high, critical ]
+        - { $ref: "#/components/parameters/CategoryId" }
+        - { $ref: "#/components/parameters/CreatedFrom" }
+        - { $ref: "#/components/parameters/CreatedTo" }
+        - in: query
+          name: sla
+          description: >-
+            breached: đã vi phạm hoặc còn mở mà hạn hiệu lực (sla_due_at + thời gian tạm dừng) đã qua.
+            at_risk: còn chạy và đã dùng từ 80% cửa sổ SLA.
+          schema:
+            type: string
+            enum: [ breached, at_risk ]
+        - in: query
+          name: sort
+          description: >-
+            newest (mặc định): mới tạo trước. sla_due: quá hạn, sắp quá hạn, đang chạy, tạm dừng, không SLA,
+            đã kết thúc; trong mỗi nhóm theo hạn hiệu lực gần nhất rồi mức ưu tiên.
+          schema:
+            type: string
+            enum: [ newest, sla_due ]
+            default: newest
+      responses:
+        "200":
+          description: >-
+            Yêu cầu nhìn thấy theo RLS sau khi lọc; total đếm toàn bộ kết quả lọc, không chỉ trang hiện tại.
+            Mặc định mới nhất trước.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Ticket" }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  total:
+                    type: integer
+                    minimum: 0
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createTicket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ category_id, title, description ]
+              properties:
+                category_id: { type: string, format: uuid }
+                title: { type: string, minLength: 5, maxLength: 200 }
+                description: { type: string, minLength: 10, maxLength: 5000 }
+                priority: { type: string, enum: [ low, normal, high, critical ], default: normal }
+                fields:
+                  type: object
+                  additionalProperties: { type: string }
+                  description: Giá trị các trường bắt buộc theo categories.requirement_fields
+      responses:
+        "201":
+          description: >-
+            Đã tạo ticket và audit trong cùng giao dịch. Employee tạo danh mục 'access' nhận trạng thái khởi đầu
+            pending_approval; priority critical chỉ Manager được phép.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /tickets/{id}:
+    get:
+      operationId: getTicket
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: Chi tiết ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /tickets/{id}/status:
+    patch:
+      operationId: updateTicketStatus
+      description: >-
+        Người tạo có thể gửi resolved về in_progress trong 7 ngày từ lần giải quyết gần nhất với note 5–2000 ký tự;
+        giữ kỹ thuật viên và SLA. Phiếu closed không mở lại. Thay đổi không tương thích #84:
+        note sau trim bắt buộc 5–2000 ký tự cho mọi cạnh hợp lệ sang cancelled, in_progress sang waiting_user,
+        và waiting_user sang in_progress khi người tạo không phải Agent/Manager trả lời.
+        Staff tiếp tục xử lý được miễn kể cả khi là người tạo. Thiếu/null hoặc 1–4 ký tự trả 422;
+        DTO chặn rỗng/toàn khoảng trắng hoặc quá 2000 ký tự bằng 400. PostgreSQL kiểm cùng quy tắc,
+        direct PostgREST trả 400 với SQLSTATE 45008; giữ nguyên 45004 và 45006/45007.
+        PostgREST nhận X-Status-Note nguyên văn, không giải mã percent-encoding/Base64.
+        Header nên dùng ASCII; tiếng Việt gửi qua JSON note của API vì Fetch header dùng ByteString.
+        Lỗi không đổi trạng thái/phiên bản/timeline; note hợp lệ được lưu trong ticket_events.payload.note.
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ to ]
+              properties:
+                to:
+                  {
+                    type: string,
+                    enum: [ new, triaged, assigned, in_progress, waiting_user, pending_approval, resolved, closed, cancelled ]
+                  }
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                  description: Sau trim cần 5–2000 ký tự cho hủy, yêu cầu bổ sung và trả lời của người tạo không phải staff; các điều kiện khác xem mô tả thao tác.
+                resolution_note: { type: string, minLength: 5, maxLength: 2000 }
+                expected_version:
+                  type: integer
+                  minimum: 1
+                  description: Tùy chọn cho client cũ; phiên bản không khớp trả 409 trước khi đổi trạng thái.
+      responses:
+        "200":
+          description: >-
+            Chuyển trạng thái hợp lệ theo máy trạng thái; ticket_events được ghi trong cùng giao dịch. Vào waiting_user
+            tạm dừng đồng hồ SLA, rời waiting_user cộng dồn vào sla_paused_ms.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { description: Vai trò hiện tại không được phép chuyển cạnh này }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: Cạnh vô hiệu theo máy trạng thái (trạng thái cuối hoặc không được phép) }
+        "422": { description: Thiếu resolution_note khi chuyển sang resolved, hoặc trạng thái không hợp lệ }
+  /tickets/{id}/events:
+    get:
+      operationId: ticketEvents
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: Lịch sử có quyền đọc
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TicketEvent"
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /tickets/{id}/attachments:
+    get:
+      operationId: listAttachments
+      summary: Metadata theo RLS, không trả object_key
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200":
+          description: Danh sách metadata gồm pending, clean, infected, failed
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: uploadAttachment
+      summary: Tải tệp đính kèm kèm quét virus clamd (ADR 0007)
+      description: >-
+        Body JSON/base64 được buffer trong RAM, tối đa 10 MiB nhị phân. API quét qua clamd INSTREAM/TCP TRƯỚC, commit
+        intent pending rồi PUT object lên SeaweedFS Filer khi sạch và hoàn tất metadata; infected => 422 (không ghi
+        SeaweedFS, metadata scan_status='infected'); clamd lỗi/timeout => 503 (scan_status='failed'). file_name chỉ lưu
+        vào cột, không dùng làm object key (server sinh key).
+        Phiếu closed/cancelled không nhận upload mới (HTTP 409); resolved vẫn được bổ sung tệp.
+        Upload đã đặt chỗ metadata thành công (begin_attachment đã commit) trước khi phiếu khép lại có thể hoàn tất sau đó.
+        Danh sách và tải xuống tệp cũ vẫn giữ nguyên kiểm tra RLS và trạng thái quét.
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ file_name, content_type, content_base64 ]
+              properties:
+                file_name: { type: string, minLength: 1, maxLength: 255 }
+                content_type:
+                  type: string
+                  enum: [ image/png, image/jpeg, image/gif, image/webp, application/pdf, text/plain ]
+                content_base64:
+                  type: string
+                  format: byte
+                  description: Nhị phân base64; sau giải mã phải > 0 và <= 10 MiB (khớp CHECK attachments.size_bytes)
+      responses:
+        "201":
+          description: Tệp sạch đã lưu vào SeaweedFS, metadata scan_status='clean'
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Attachment" }
+        "400":
+          description: "Content type ngoài allow-list, base64 rác hoặc body ngoài DTO"
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404":
+          description: "Ticket không nhìn thấy theo RLS (không quét, không lưu)"
+        "409":
+          description: "Phiếu đã đóng hoặc đã hủy, không thể bổ sung tệp đính kèm."
+        "422":
+          description: "Tệp quá cỡ/rỗng, hoặc clamd báo nhiễm (không ghi SeaweedFS, ghi metadata infected)"
+        "503":
+          description: "clamd không trả lời/timeout hoặc SeaweedFS lỗi (metadata scan_status='failed')"
+  /attachments/{id}/download-url:
+    post:
+      operationId: issueAttachmentDownload
+      summary: Kiểm RLS và trạng thái clean rồi cấp URL ký HMAC hạn 120 giây
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "201":
+          description: URL tương đối cùng origin, Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ url, expires_at ]
+                properties:
+                  url: { type: string }
+                  expires_at: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /attachments/{id}/content:
+    get:
+      operationId: downloadAttachment
+      summary: Đọc tệp bằng capability ký, không nhận JWT trong URL
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - in: query
+          name: expires
+          required: true
+          schema: { type: string, pattern: '^[0-9]{10}$' }
+        - in: query
+          name: signature
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{64}$' }
+      responses:
+        "200":
+          description: Bytes tải xuống, Content-Disposition attachment, nosniff, no-store
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /my-requests:
+    get:
+      operationId: listMyRequests
+      description: >-
+        "Phiếu của tôi": phiếu hỗ trợ và yêu cầu thiết bị do chính người gọi gửi, mới nhất trước.
+        Vai trò nào cũng chỉ thấy đồ của mình ở đây; RLS vẫn áp dụng.
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+        - name: kind
+          in: query
+          required: false
+          schema: { type: string, enum: [ ticket, device ] }
+        - $ref: "#/components/parameters/RequestSearch"
+        - $ref: "#/components/parameters/RequestStatus"
+        - { name: priority, in: query, description: Chỉ khớp phiếu hỗ trợ, schema: { type: string, enum: [ low, normal, high, critical ] } }
+        - $ref: "#/components/parameters/CategoryId"
+        - $ref: "#/components/parameters/DeviceType"
+        - $ref: "#/components/parameters/CreatedFrom"
+        - $ref: "#/components/parameters/CreatedTo"
+      responses:
+        "200":
+          description: Danh sách gộp đã phân trang; total đếm sau mọi bộ lọc
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ data, total, limit, offset ]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/MyRequestItem" }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /requests:
+    get:
+      operationId: listStaffRequests
+      description: Danh sách gộp dành cho Agent và Manager, mới nhất trước. Cả hai bảng vẫn áp dụng RLS; không thay đổi phạm vi cá nhân của my-requests.
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+        - { name: kind, in: query, schema: { type: string, enum: [ticket, device] } }
+        - $ref: "#/components/parameters/RequestSearch"
+        - $ref: "#/components/parameters/RequestStatus"
+        - { name: priority, in: query, description: Chỉ khớp phiếu hỗ trợ, schema: { type: string, enum: [ low, normal, high, critical ] } }
+        - $ref: "#/components/parameters/CategoryId"
+        - $ref: "#/components/parameters/DeviceType"
+        - $ref: "#/components/parameters/CreatedFrom"
+        - $ref: "#/components/parameters/CreatedTo"
+      responses:
+        "200":
+          description: Danh sách theo quyền hiện tại và tổng số sau bộ lọc
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total, limit, offset]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/MyRequestItem" } }
+                  total: { type: integer, minimum: 0 }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /device-requests/approvals:
+    get:
+      operationId: listDeviceApprovals
+      description: Manager đọc yêu cầu pending cùng đơn vị trong JWT, loại trừ yêu cầu tự gửi; RLS vẫn áp dụng.
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+        - name: q
+          in: query
+          description: Tìm trong lý do, tên/loại thiết bị, mã yêu cầu và tên người gửi
+          schema: { type: string, maxLength: 200 }
+        - $ref: "#/components/parameters/DeviceType"
+        - $ref: "#/components/parameters/CreatedFrom"
+        - $ref: "#/components/parameters/CreatedTo"
+      responses:
+        "200":
+          description: Hàng đợi phê duyệt có phân trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total, limit, offset]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/DeviceRequest" } }
+                  total: { type: integer, minimum: 0 }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /device-requests/{id}/decision:
+    post:
+      operationId: decideDeviceRequest
+      description: Manager duyệt hoặc từ chối yêu cầu cùng đơn vị, không tự duyệt. RPC hiện có khóa dòng và ghi lịch sử/outbox; quyết định đồng thời hoặc cũ trả 409.
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [to, expected_status]
+              properties:
+                to: { type: string, enum: [approved, rejected] }
+                expected_status: { type: string, enum: [pending] }
+                note: { type: string, minLength: 1, maxLength: 2000, description: Sau trim bắt buộc ít nhất 5 ký tự khi từ chối }
+      responses:
+        "201":
+          description: Yêu cầu sau khi quyết định đã được lưu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceRequest" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /device-requests:
+    get:
+      operationId: listDeviceRequests
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+        - name: q
+          in: query
+          description: Tìm trong lý do, tên/loại thiết bị và mã yêu cầu
+          schema: { type: string, maxLength: 200 }
+        - $ref: "#/components/parameters/RequestStatus"
+        - $ref: "#/components/parameters/DeviceType"
+        - name: department
+          in: query
+          description: Khớp một phần tên đơn vị, không phân biệt hoa thường
+          schema: { type: string, minLength: 1, maxLength: 63 }
+        - $ref: "#/components/parameters/CreatedFrom"
+        - $ref: "#/components/parameters/CreatedTo"
+      responses:
+        "200":
+          description: Yêu cầu thiết bị theo quyền hiện tại; total đếm sau bộ lọc
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total, limit, offset]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DeviceRequest" }
+                  total: { type: integer, minimum: 0 }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createDeviceRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ device_type, reason ]
+              properties:
+                device_type: { type: string, enum: [ laptop, monitor, keyboard, mouse, other ] }
+                device_name:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                  description: Tên thiết bị cụ thể; bắt buộc khi device_type=other (migration 040), bỏ qua với loại khác
+                reason: { type: string, minLength: 10, maxLength: 2000 }
+                quantity: { type: integer, minimum: 1, maximum: 10, default: 1 }
+      responses:
+        "201":
+          description: Yêu cầu thiết bị trạng thái pending; đơn vị lấy từ claim department của JWT
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceRequest" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /device-requests/{id}/handover-url:
+    post:
+      operationId: issueDeviceHandoverUrl
+      summary: W5-03 — cấp URL ký tải biên bản bàn giao PDF (hạn 120 giây)
+      description: Dành cho người đề nghị, người đã duyệt đề nghị và IT.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: URL ký; biên bản được tạo nếu chưa có
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: string }
+                  expires_at: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /device-handovers/{id}/content:
+    get:
+      operationId: downloadDeviceHandover
+      summary: W5-03 — tải biên bản bằng chữ ký ngắn hạn, không cần JWT
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: expires, in: query, required: true, schema: { type: string } }
+        - { name: signature, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Tệp PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /teams:
+    get:
+      operationId: listTeams
+      summary: Danh sách team và roster đang hoạt động; chỉ Agent/Manager
+      responses:
+        "200":
+          description: "{data:[{id,name,active,members:[{user_id,display_name,active}]}]}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Team"
+        "401": &a1
+          $ref: "#/components/responses/Error"
+        "403": *a1
+  /tickets/{id}/claim:
+    post:
+      operationId: claimTicket
+      summary: Agent thuộc team nhận phiếu assigned; cùng người retry 200, người khác 409
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: {}
+      responses:
+        "200":
+          description: Giao dịch thành công; phản hồi sau durable commit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400": &a1
+          $ref: "#/components/responses/Error"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+        "422": *a1
+        "503": *a1
+  /system/events/{id}/process:
+    post:
+      operationId: processAutomationEvent
+      summary: Xử lý event lưu trong outbox; callback lặp trả kết quả durable
+      description: "Service JWT riêng: RS256, issuer/audience hợp lệ, role=ticket_automation, azp=dxdesk-automation, realm
+        role ticket-automation; không nhận human token."
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                schema_version:
+                  type: integer
+                  enum:
+                    - 1
+              required:
+                - schema_version
+      responses:
+        "200":
+          description: Giao dịch thành công; phản hồi sau durable commit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationAck"
+        "400": &a1
+          $ref: "#/components/responses/Error"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+        "422": *a1
+        "503": *a1
+  /system/sla/evaluate:
+    post:
+      operationId: evaluateSla
+      summary: Đánh giá SLA và enqueue notice idempotent; không nhận clock từ client
+      description: "Service JWT riêng: RS256, issuer/audience hợp lệ, role=ticket_automation, azp=dxdesk-automation, realm
+        role ticket-automation; không nhận human token."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: {}
+      responses:
+        "200":
+          description: Giao dịch thành công; phản hồi sau durable commit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - queued
+                properties:
+                  queued:
+                    type: integer
+                    minimum: 0
+        "400": &a1
+          $ref: "#/components/responses/Error"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+        "422": *a1
+        "503": *a1
+  /system/teams:
+    get:
+      operationId: automationTeams
+      summary: Metadata team tối thiểu phục vụ provisioning roster
+      description: "Service JWT riêng: RS256, issuer/audience hợp lệ, role=ticket_automation, azp=dxdesk-automation, realm
+        role ticket-automation; không nhận human token."
+      responses:
+        "200":
+          description: Giao dịch thành công; phản hồi sau durable commit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Team"
+        "400": &a1
+          $ref: "#/components/responses/Error"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+        "422": *a1
+        "503": *a1
+  /system/outbox:
+    get:
+      operationId: outboxStatus
+      summary: pending/processing/failed/oldest_pending_at
+      description: "Service JWT riêng: RS256, issuer/audience hợp lệ, role=ticket_automation, azp=dxdesk-automation, realm
+        role ticket-automation; không nhận human token."
+      responses:
+        "200":
+          description: Giao dịch thành công; phản hồi sau durable commit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutboxStatus"
+        "400": &a1
+          $ref: "#/components/responses/Error"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+        "422": *a1
+        "503": *a1
+  /system/outbox/{id}/replay:
+    post:
+      operationId: replayOutbox
+      summary: Chỉ đưa delivery failed về pending; không xóa inbox/audit
+      description: "Service JWT riêng: RS256, issuer/audience hợp lệ, role=ticket_automation, azp=dxdesk-automation, realm
+        role ticket-automation; không nhận human token."
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: {}
+      responses:
+        "200":
+          description: Giao dịch thành công; phản hồi sau durable commit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - replayed
+                properties:
+                  replayed:
+                    type: boolean
+        "400": &a1
+          $ref: "#/components/responses/Error"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+        "422": *a1
+        "503": *a1
+  /system/roster:
+    post:
+      operationId: syncRoster
+      summary: Đồng bộ tối đa 100 thành viên có UUID Keycloak thật
+      description: "Service JWT riêng: RS256, issuer/audience hợp lệ, role=ticket_automation, azp=dxdesk-automation, realm
+        role ticket-automation; không nhận human token."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                members:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - team_id
+                      - user_id
+                      - display_name
+                      - active
+                    properties:
+                      team_id:
+                        type: string
+                        format: uuid
+                      user_id:
+                        type: string
+                        format: uuid
+                      display_name:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                      active:
+                        type: boolean
+              required:
+                - members
+      responses:
+        "200":
+          description: Giao dịch thành công; phản hồi sau durable commit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - updated
+                properties:
+                  updated:
+                    type: integer
+                    minimum: 0
+        "400": &a1
+          $ref: "#/components/responses/Error"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+        "422": *a1
+        "503": *a1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Keycloak RS256, issuer realm dxdesk, audience dxdesk-api
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+    Limit:
+      in: query
+      name: limit
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    Offset:
+      in: query
+      name: offset
+      schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+    CreatedFrom:
+      in: query
+      name: created_from
+      description: >-
+        Ngày tạo từ (YYYY-MM-DD, tính từ 00:00 giờ Việt Nam). Ngày không có thật (vd 2026-02-31) trả 400.
+      schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+    CreatedTo:
+      in: query
+      name: created_to
+      description: Ngày tạo đến hết ngày này (YYYY-MM-DD, giờ Việt Nam). Ngày không có thật trả 400.
+      schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+    CategoryId:
+      in: query
+      name: category_id
+      schema: { type: string, format: uuid }
+    DeviceType:
+      in: query
+      name: device_type
+      schema: { type: string, enum: [ laptop, monitor, keyboard, mouse, other ] }
+    RequestSearch:
+      in: query
+      name: q
+      description: Tìm trong tiêu đề, mã, tên danh mục, tên và loại thiết bị; ký tự đại diện được thoát
+      schema: { type: string, maxLength: 200 }
+    RequestStatus:
+      in: query
+      name: status
+      description: Trạng thái theo máy trạng thái của loại tương ứng (phiếu hoặc yêu cầu thiết bị)
+      schema: { type: string, minLength: 1, maxLength: 40 }
+  responses:
+    Error:
+      description: Lỗi xác thực, quyền hoặc dữ liệu; 404 cũng được dùng khi RLS ẩn bản ghi
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              statusCode: { type: integer }
+              message:
+                oneOf:
+                  - { type: string }
+                  - { type: array, items: { type: string } }
+  schemas:
+    CountBucket:
+      type: array
+      items:
+        type: object
+        required: [key, count]
+        properties:
+          key: { type: string }
+          count: { type: integer, minimum: 0 }
+    Notification:
+      type: object
+      required: [id, kind, title, created_at, read]
+      properties:
+        id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [ticket_routed, ticket_assigned, ticket_assigned_requester, ticket_status, ticket_waiting_user, ticket_reopened,
+            approval_requested, approval_rejected, sla_warning, sla_breached, device_created, device_approved, device_rejected,
+            device_handed_over, account_changed]
+        title: { type: string, maxLength: 200, description: Mẫu câu cố định }
+        subject: { type: string, nullable: true, maxLength: 120, description: Tiêu đề phiếu hoặc thiết bị × số lượng }
+        ticket_id: { type: string, format: uuid, nullable: true }
+        request_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }
+        read: { type: boolean }
+        read_at: { type: string, format: date-time, nullable: true }
+    AnalyticsFact:
+      type: object
+      required: [id, label, value, unit, meaning]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        value: { type: number, nullable: true }
+        unit: { type: string }
+        meaning: { type: string }
+    AnalyticsSnapshot:
+      type: object
+      required: [id, generated_at, scope, contains_synthetic, comparison, current_week_start, facts, weekly, analysis_available]
+      properties:
+        id: { type: string, description: SHA-256 of the SQL data excluding its timestamp }
+        generated_at: { type: string, format: date-time }
+        scope: { type: string, enum: [system] }
+        contains_synthetic: { type: boolean }
+        analysis_available: { type: boolean }
+        current_week_start: { type: string, format: date }
+        comparison:
+          type: object
+          required: [latest_week, previous_week, latest_tickets, previous_tickets, change, change_percent]
+          properties:
+            latest_week: { type: string, format: date }
+            previous_week: { type: string, format: date }
+            latest_tickets: { type: integer }
+            previous_tickets: { type: integer }
+            change: { type: integer }
+            change_percent: { type: number, nullable: true }
+        facts:
+          type: array
+          items: { $ref: "#/components/schemas/AnalyticsFact" }
+        weekly:
+          type: array
+          minItems: 8
+          maxItems: 8
+          items:
+            type: object
+            properties:
+              week_start: { type: string, format: date }
+              tickets: { type: integer }
+              steps: { type: integer }
+              human_steps: { type: integer }
+              system_steps: { type: integer }
+              ai_steps: { type: integer }
+              manual_percent: { type: number, nullable: true }
+              self_service: { type: integer }
+    AnalyticsEvidence:
+      type: array
+      minItems: 1
+      maxItems: 8
+      uniqueItems: true
+      items: { type: string, description: An existing non-null SQL fact ID }
+    AnalyticsAnalysis:
+      type: object
+      additionalProperties: false
+      required: [summary, trends, recommendations]
+      properties:
+        summary:
+          type: object
+          additionalProperties: false
+          required: [text, evidence_ids]
+          properties:
+            text: { type: string, maxLength: 700 }
+            evidence_ids: { $ref: "#/components/schemas/AnalyticsEvidence" }
+        trends:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items: { $ref: "#/components/schemas/AnalyticsObservation" }
+        recommendations:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, text, evidence_ids, priority]
+            properties:
+              title: { type: string, maxLength: 120 }
+              text: { type: string, maxLength: 600 }
+              evidence_ids: { $ref: "#/components/schemas/AnalyticsEvidence" }
+              priority: { type: string, enum: [high, medium, low] }
+    AnalyticsObservation:
+      type: object
+      additionalProperties: false
+      required: [title, text, evidence_ids]
+      properties:
+        title: { type: string, maxLength: 120 }
+        text: { type: string, maxLength: 600 }
+        evidence_ids: { $ref: "#/components/schemas/AnalyticsEvidence" }
+    AssistantSession:
+      type: object
+      required: [id, title, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, maxLength: 100 }
+        agent_mode: { type: string, enum: [confirm, assist, autonomous], default: confirm }
+        active_turn_id: { type: [string, "null"], format: uuid, description: Có trong danh sách hội thoại; ưu tiên khôi phục tác vụ đang chạy khi mở lại web }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    AssistantTurn:
+      type: object
+      required: [id, ordinal, question, answer, status, metadata, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        ordinal: { type: string }
+        question: { type: string, maxLength: 8000 }
+        answer: { type: string, maxLength: 16000 }
+        status: { type: string, enum: [pending, complete, error, interrupted] }
+        metadata: { type: object, description: Các bước xử lý và nguồn Wiki cùng đề xuất xác nhận nếu có }
+        created_at: { type: string, format: date-time }
+    LinkedDataResource:
+      type: object
+      required: ["@context", "@id", "@type", "schema:name", "schema:identifier"]
+      properties:
+        "@context": { type: object }
+        "@id": { type: string, example: /ld/services/vpn }
+        "@type": { type: string, enum: [ "schema:Service", "schema:DefinedTerm", "schema:Product" ] }
+        "schema:name": { type: string }
+        "schema:identifier": { type: string }
+        "schema:description": { type: string }
+    LinkedDataCatalog:
+      type: object
+      required: ["@context", "@id", "@type", "dct:title", "dcat:dataset"]
+      properties:
+        "@context": { type: object }
+        "@id": { type: string, enum: [ /ld/catalog ] }
+        "@type": { type: string, enum: [ "dcat:Catalog" ] }
+        "dct:title": { type: string }
+        "dct:modified": { type: object }
+        "dcat:dataset":
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: object
+            required: ["@id", "@type", "dct:title", "dct:description", "dct:license", "dct:modified", "dcat:distribution"]
+            properties:
+              "@id": { type: string, example: "/ld/catalog#tickets" }
+              "@type": { type: string, enum: [ "dcat:Dataset" ] }
+              "dct:title": { type: string }
+              "dct:description": { type: string }
+              "dct:license": { type: object }
+              "dct:modified": { type: object }
+              "dcat:keyword": { type: string }
+              "dcat:distribution": { type: object }
+    Ticket:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        requester_id: { type: string, format: uuid }
+        category_id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        priority: { type: string, enum: [ low, normal, high, critical ] }
+        status:
+          {
+            type: string,
+            enum: [ new, triaged, assigned, in_progress, waiting_user, pending_approval, resolved, closed, cancelled ]
+          }
+        assigned_to: { type: string, format: uuid, nullable: true }
+        resolution_note: { type: string, nullable: true, minLength: 5, maxLength: 2000 }
+        resolved_at: { type: string, format: date-time, nullable: true, readOnly: true, description: Thời điểm giải quyết gần nhất từ audit khi đang resolved }
+        request_fields:
+          type: object
+          additionalProperties: { type: string }
+        sla_due_at: { type: string, format: date-time, nullable: true }
+        sla_paused_ms: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        assigned_team_id:
+          type: string
+          format: uuid
+          nullable: true
+        team_name:
+          type: string
+          nullable: true
+        assignee_name:
+          type: string
+          nullable: true
+        requester_name:
+          type: string
+          nullable: true
+        ticket_version:
+          type: integer
+          format: int64
+          minimum: 1
+        sla_breached:
+          type: boolean
+        sla_breached_at:
+          type: string
+          format: date-time
+          nullable: true
+        waiting_since:
+          type: string
+          format: date-time
+          nullable: true
+    EmployeeImportReport:
+      type: object
+      required: [id, file_name, state, created_at, updated_at, summary]
+      properties:
+        id: { type: string, format: uuid }
+        file_name: { type: string }
+        state: { type: string, enum: [validating, ready, running, completed, interrupted] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        message: { type: string }
+        summary:
+          type: object
+          required: [total, success, partial, failed, skipped, unknown, pending]
+          additionalProperties: { type: integer, minimum: 0 }
+        rows:
+          type: array
+          description: Chỉ có trong chi tiết, preview và confirm; lịch sử không trả danh sách người
+          items:
+            type: object
+            properties:
+              line: { type: integer }
+              username: { type: string }
+              fullName: { type: string }
+              email: { type: string }
+              role: { type: string }
+              teams: { type: array, items: { type: string } }
+              department: { type: string }
+              userId: { type: string, format: uuid }
+              action: { type: string, enum: [create, update, skip, error] }
+              status: { type: string, enum: [pending, success, partial, failed, skipped, unknown] }
+              errors: { type: array, items: { type: string } }
+              warnings: { type: array, items: { type: string } }
+              steps:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name: { type: string, enum: [account, department, role, teams, invitation] }
+                    status: { type: string, enum: [pending, running, success, skipped, failed, unknown] }
+                    message: { type: string }
+    MyRequestItem:
+      type: object
+      required: [ kind, id, status, created_at, updated_at ]
+      properties:
+        kind: { type: string, enum: [ ticket, device ] }
+        id: { type: string, format: uuid }
+        status: { type: string, description: Trạng thái theo máy trạng thái của loại tương ứng }
+        title: { type: string, nullable: true, description: Chỉ phiếu hỗ trợ }
+        priority: { type: string, nullable: true, enum: [ low, normal, high, critical, null ] }
+        category_name: { type: string, nullable: true }
+        device_type: { type: string, nullable: true, enum: [ laptop, monitor, keyboard, mouse, other, null ] }
+        device_name: { type: string, nullable: true, description: Tên cụ thể của "Thiết bị khác" }
+        quantity: { type: integer, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    DeviceRequest:
+      type: object
+      properties:
+        requester_name: { type: string, nullable: true, description: Tên từ lịch sử tạo yêu cầu; chỉ có trong hàng đợi duyệt }
+        id: { type: string, format: uuid }
+        requester_id: { type: string, format: uuid }
+        device_type: { type: string, enum: [ laptop, monitor, keyboard, mouse, other ] }
+        device_name:
+          type: string
+          nullable: true
+          description: Tên thiết bị cụ thể, chỉ có với device_type=other (migration 040); đề nghị cũ có thể null
+        reason: { type: string }
+        quantity: { type: integer }
+        status:
+          type: string
+          enum: [ pending, approved, rejected, preparing, handed_over ]
+          description: >-
+            W5-02: pending -> approved -> preparing -> handed_over, hoặc pending -> rejected. Chỉ đổi qua
+            PostgREST RPC transition_device_request; API này không có endpoint đổi trạng thái.
+        department: { type: string, description: Mã đơn vị lấy từ claim department của JWT lúc tạo }
+        decided_by: { type: string, format: uuid, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
+        decision_note: { type: string, nullable: true, maxLength: 2000 }
+        prepared_by: { type: string, format: uuid, nullable: true }
+        prepared_at: { type: string, format: date-time, nullable: true }
+        handed_over_by: { type: string, format: uuid, nullable: true }
+        handed_over_at: { type: string, format: date-time, nullable: true }
+        handover_key: { type: string, nullable: true, description: Khóa tệp biên bản trong SeaweedFS (W5-03) }
+        handover_generated_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Attachment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        ticket_id: { type: string, format: uuid }
+        uploaded_by: { type: string, format: uuid }
+        file_name: { type: string, maxLength: 255 }
+        object_key:
+          type: string
+          description: "Key do server sinh: attachments/<ticket>/<uuid>"
+        content_type: { type: string }
+        size_bytes: { type: integer, minimum: 1, maximum: 10485760 }
+        scan_status: { type: string, enum: [ pending, clean, infected, failed ] }
+        created_at: { type: string, format: date-time }
+    TicketEvent:
+      type: object
+      required:
+        - id
+        - ticket_id
+        - actor_id
+        - event_type
+        - payload
+        - created_at
+        - actor_type
+        - actor_name
+      properties:
+        id: &a2
+          type: string
+          format: uuid
+        ticket_id: *a2
+        actor_id: *a2
+        event_type:
+          type: string
+          enum:
+            - created
+            - status_changed
+            - assignment_changed
+            - routing_unresolved
+            - sla_warning
+            - sla_breached
+        payload:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+        actor_type:
+          type: string
+          enum:
+            - user
+            - system
+            - ai
+        actor_name:
+          type: string
+    Team:
+      type: object
+      required:
+        - id
+        - name
+        - active
+      properties:
+        id: &a2
+          type: string
+          format: uuid
+        name:
+          type: string
+        active:
+          type: boolean
+        members:
+          type: array
+          items:
+            type: object
+            required:
+              - user_id
+              - display_name
+              - active
+            properties:
+              user_id: *a2
+              display_name:
+                type: string
+              active:
+                type: boolean
+    AutomationAck:
+      type: object
+      required:
+        - event_id
+        - ticket_id
+        - result
+      properties:
+        event_id: &a2
+          type: string
+          format: uuid
+        ticket_id: *a2
+        result:
+          type: string
+          enum:
+            - routed
+            - skipped
+            - unresolved
+            - notification
+        status:
+          type: string
+        team_id:
+          type: string
+          format: uuid
+          nullable: true
+        notification:
+          type: object
+          required:
+            - kind
+            - team_id
+          properties:
+            kind:
+              type: string
+              enum:
+                - assignment
+                - status
+                - sla_warning
+                - sla_breached
+            team_id:
+              type: string
+              format: uuid
+              nullable: true
+    OutboxStatus:
+      type: object
+      required:
+        - pending
+        - processing
+        - failed
+        - oldest_pending_at
+      properties:
+        pending:
+          type: integer
+          minimum: 0
+        processing:
+          type: integer
+          minimum: 0
+        failed:
+          type: integer
+          minimum: 0
+        oldest_pending_at:
+          type: string
+          format: date-time
+          nullable: true
