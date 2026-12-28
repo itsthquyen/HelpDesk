@@ -1,0 +1,330 @@
+# SPDX-FileCopyrightText: 2026 TLU-OpenCoreSQN
+# SPDX-License-Identifier: Apache-2.0
+#
+# Copyright 2026 TLU-OpenCoreSQN (https://github.com/TLU-OpenCoreSQN/dx-desk)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop-quyennnv, develop-secnv, 'feature/**']
+
+permissions:
+  contents: read
+
+jobs:
+  reuse-lint:
+    name: reuse lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: fsfe/reuse-action@ef1dfe28dda4d13f5d580f0444eb27dda9746e9b # v5
+
+  compose-config:
+    name: docker compose config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Kiểm tra cú pháp Compose
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f infra/compose/docker-compose.yml config -q
+          docker compose --env-file .env -f infra/compose/docker-compose.yml --profile full config -q
+          docker compose --env-file .env -f infra/compose/docker-compose.yml --profile demo-light config -q
+          docker compose --env-file .env -f infra/compose/docker-compose.yml -f infra/keycloak/compose-otp.yml config -q
+          node -e "const fs=require('node:fs');if(!fs.existsSync('infra/keycloak/realm-dxdesk-otp.json'))process.exit(1)"
+      - name: Không dùng thẻ latest
+        run: |
+          if grep -nE '^[A-Z_]+_VERSION=.*latest' .env.example; then
+            echo "Không được ghim phiên bản bằng latest" >&2
+            exit 1
+          fi
+      - name: Cấu hình image và hợp đồng phiên bản
+        run: |
+          DXDESK_IMAGE_TAG=0.0.0-ci docker compose --env-file .env -f infra/compose/docker-compose.yml -f infra/compose/compose-images.yml --profile full config -q
+          node --test scripts/image-*.test.mjs
+          node --test tests/release-metadata.test.mjs
+
+  apisix-config:
+    name: kiểm tra apisix.yaml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Nạp apisix.yaml bằng image APISIX
+        run: sh scripts/check-apisix.sh
+      - name: JWT, rate limit, body limit trên gateway thật
+        run: node tools/testing/gateway-test.mjs
+      - name: Workflow trên container Node-RED thật
+        run: node tools/testing/nodered-runtime.mjs
+
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Kiểm tra script
+        run: shellcheck scripts/*.sh infra/postgres/init/*.sh apps/web/docker-entrypoint.sh apps/device-request/docker-entrypoint.sh
+
+  apps:
+    name: build và test ứng dụng
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, api, device-request]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+      - name: Cài đặt, build, kiểm thử
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+          npm run build
+          npm test
+
+  rls-integration:
+    name: TN-02 RLS + máy trạng thái tuần 3 (PostgreSQL/PostgREST)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            tools/testing/package-lock.json
+      - run: npm ci --prefix apps/api
+      - run: npm run build --prefix apps/api
+      - run: node --test tests/seed-synthetic.test.mjs tests/seed-review-data.test.mjs tests/setup-wiki.test.mjs tests/setup-automation.test.mjs tests/setup-directory.test.mjs tests/import-nhan-vien.test.mjs tests/backup.test.mjs tests/check-secrets.test.mjs tests/public-realm.test.mjs tests/public-deploy.test.mjs tests/week6-evaluate.test.mjs
+      - run: node --test apps/assistant/*.test.mjs
+      - run: node scripts/export-demo-samples.mjs --check
+      - run: npm ci --prefix tools/testing
+      - run: npm run integration --prefix tools/testing
+      - run: node tools/testing/employee-import-live.mjs
+      - name: Kiểm tra migration runner, checksum và rollback
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+          node tools/testing/migration-test.mjs
+      - run: npm run check --prefix tools/testing
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: week2-database-evidence
+          path: .local/reports/
+
+  browser-ui:
+    name: giao diện desktop và mobile (fixture)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - run: npm ci --prefix apps/web
+      - run: npm ci --prefix tools/testing
+      - run: npx playwright install --with-deps chromium
+        working-directory: tools/testing
+      - run: npm run browser --prefix tools/testing
+      - name: Rà giao diện — tương phản, cuộn ngang, nút không tên (#83)
+        run: |
+          npm ci --prefix apps/device-request
+          npm run ui-audit --prefix tools/testing
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: week2-browser-evidence
+          path: .local/reports/
+
+  stack:
+    name: nghiệm thu stack và browser OTP tuần 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Khởi chạy từ máy sạch
+        run: |
+          cp .env.example .env
+          sed -i 's/^AUTOMATION_ENABLED=.*/AUTOMATION_ENABLED=false/' .env
+          node scripts/dxdesk.mjs up
+      - name: Keycloak, APISIX, API, RLS và Node-RED restart
+        run: node scripts/stack-test.mjs --restart-nodered
+      - name: Cài trình duyệt nghiệm thu
+        run: |
+          npm ci --prefix tools/testing
+          cd tools/testing
+          npx playwright install --with-deps chromium
+      - name: Browser thật — enrollment OTP, VPN có ảnh, signed GET, EICAR và workflow
+        run: node tools/testing/stack-browser.mjs
+      - name: Khởi chạy lần hai, giữ dữ liệu
+        run: |
+          make up
+          node scripts/stack-test.mjs --verify-preserved
+      - name: Kích hoạt tích hợp M3 thật
+        run: |
+          sed -i 's/^AUTOMATION_ENABLED=.*/AUTOMATION_ENABLED=true/' .env
+          node scripts/dxdesk.mjs up
+      - name: Outbox, Mattermost, claim race và phục hồi Node-RED
+        run: node tools/testing/week4-stack.mjs
+      - name: Browser thật tuần 4 — VPN, bảng việc và phê duyệt
+        run: node tools/testing/week4-browser.mjs
+      - name: Playwright E2E — xác nhận trợ lý, lý do hủy và tệp phiếu đóng (#79, #84, #85)
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { spawnSync } from 'node:child_process';
+          import { parseEnv } from 'node:util';
+          const env = parseEnv(readFileSync('.env', 'utf8'));
+          if (!env.COMPOSE_PROFILES?.split(',').map(value => value.trim()).includes('full') ||
+              env.AUTOMATION_ENABLED !== 'true' || !env.ASSISTANT_ACTION_KEY?.trim()) {
+            throw new Error('E2E requires the initialized full profile, automation and assistant signing key');
+          }
+          const result = spawnSync(process.execPath, [
+            'tools/testing/node_modules/@playwright/test/cli.js', 'test',
+            '--config=tools/testing/playwright.config.mjs',
+            'assistant-confirm.spec.mjs', 'status-reason.spec.mjs', 'attachment-terminal.spec.mjs',
+          ], {
+            stdio: 'inherit',
+            env: {
+              PATH: process.env.PATH, HOME: process.env.HOME, CI: 'true',
+              E2E_ALLOW_DEMO_WRITES: 'true',
+              E2E_BASE_URL: `http://localhost:${env.APISIX_PORT}`,
+              KEYCLOAK_PUBLIC_URL: env.KEYCLOAK_PUBLIC_URL,
+              KEYCLOAK_REALM: env.KEYCLOAK_REALM,
+              // Public demo fixture from realm-dxdesk.json and setup-automation.mjs.
+              DEMO_USER_PASSWORD: env.DEMO_USER_PASSWORD ?? 'DxDesk@2026',
+              AUTOMATION_ENABLED: env.AUTOMATION_ENABLED,
+              ASSISTANT_ACTION_KEY: env.ASSISTANT_ACTION_KEY,
+            },
+          });
+          if (result.error) throw new Error('Failed to start the installed Playwright CLI');
+          process.exit(result.status ?? 1);
+          NODE
+      - name: Wiki.js SSO, bài gợi ý và lượt tự phục vụ (W5-08)
+        run: node tools/testing/week5-wiki.mjs
+      - name: Duyệt đề nghị thiết bị — đơn vị từ Keycloak, RLS, Node-RED và Mattermost (W5-02)
+        run: node tools/testing/week5-device.mjs
+      - name: Bộ sinh dùng tài khoản Keycloak và roster thật (W4-07, W5-05)
+        run: |
+          node scripts/dxdesk.mjs seed --scenario=vpn-4.2 --weeks=6 --output=.local/reports/week5
+          node --input-type=module -e "import { readdirSync, readFileSync } from 'node:fs'; const dir='.local/reports/week5/'; const file=readdirSync(dir).find(name=>name.endsWith('.manifest.json')); const report=JSON.parse(readFileSync(dir+file,'utf8')); if(report.mapping_required || report.scenario_summary.vpn_increase_percent !== 37) process.exit(1)"
+      - name: Nhật ký khi lỗi
+        if: failure()
+        run: docker compose --env-file .env -f infra/compose/docker-compose.yml logs --tail=100
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: week2-stack-evidence
+          path: |
+            .local/reports/
+            !.local/reports/e2e-artifacts/**
+            !.local/reports/e2e-html/**
+          if-no-files-found: ignore
+      - name: Dừng stack CI
+        if: always()
+        run: docker compose --env-file .env -f infra/compose/docker-compose.yml down -v
+
+  clean-install:
+    name: cài mới mặc định (${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [full, demo-light]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Cài mới, ghi SHA/host/thời gian và kiểm hồ sơ
+        run: node tools/testing/clean-install.mjs ${{ matrix.profile }}
+      - name: Cài trình duyệt nghiệm thu
+        run: |
+          npm ci --prefix tools/testing
+          cd tools/testing
+          npx playwright install --with-deps chromium
+      - name: Mở lại phiếu qua PKCE và kiểm tri thức Wiki trên dữ liệu mới
+        run: |
+          node tools/testing/requester-reopen.mjs
+          node tools/testing/week5-wiki.mjs
+      - name: Nhật ký khi lỗi
+        if: failure()
+        run: docker compose --env-file .env -f infra/compose/docker-compose.yml logs --tail=80
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: clean-install-${{ matrix.profile }}
+          path: .local/reports/
+          if-no-files-found: ignore
+      - name: Dọn riêng project CI
+        if: always()
+        run: docker compose --env-file .env -f infra/compose/docker-compose.yml down -v
+
+  week5-metabase:
+    name: Metabase và KPI demo tuần 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - run: npm ci --prefix apps/api
+      - run: node tools/testing/week5-metabase.mjs
+
+  tn04-runtime:
+    name: TN-04 runtime (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [wikijs, mattermost, metabase]
+    env:
+      TN04_PROJECT: dxdesk-tn04-${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Khởi chạy PoC cô lập theo edition đã chốt
+        run: docker compose -p "$TN04_PROJECT" -f infra/compose/tn04.yml --profile ${{ matrix.app }} up -d
+      - name: Nghiệm thu runtime và phương án dự phòng
+        run: node tools/testing/tn04-runtime.mjs ${{ matrix.app }}
+      - name: Nhật ký khi lỗi
+        if: failure()
+        run: docker compose -p "$TN04_PROJECT" -f infra/compose/tn04.yml --profile ${{ matrix.app }} logs --tail=80
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: tn04-${{ matrix.app }}
+          path: .local/reports/tn04-*.json
+          if-no-files-found: ignore
+      - name: Dọn PoC CI cô lập
+        if: always()
+        run: docker compose -p "$TN04_PROJECT" -f infra/compose/tn04.yml --profile ${{ matrix.app }} down -v

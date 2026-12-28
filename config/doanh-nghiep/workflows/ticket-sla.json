@@ -1,0 +1,140 @@
+[
+  {
+    "id": "dxdeskSlaScheduler004",
+    "type": "tab",
+    "label": "DX-Desk SLA scheduler",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "sla-tick",
+    "type": "inject",
+    "z": "dxdeskSlaScheduler004",
+    "name": "Every 15 seconds",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "15",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "wires": [
+      [
+        "sla-credentials"
+      ]
+    ],
+    "x": 140,
+    "y": 100
+  },
+  {
+    "id": "sla-credentials",
+    "type": "function",
+    "z": "dxdeskSlaScheduler004",
+    "name": "Service credentials",
+    "func": "msg.url = env.get('DXDESK_TOKEN_URL');\nmsg.headers = { 'content-type': 'application/x-www-form-urlencoded' };\nmsg.payload = {\n  grant_type: 'client_credentials',\n  client_id: env.get('DXDESK_CLIENT_ID'),\n  client_secret: env.get('DXDESK_CLIENT_SECRET'),\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "sla-token"
+      ]
+    ],
+    "x": 330,
+    "y": 100
+  },
+  {
+    "id": "sla-token",
+    "type": "http request",
+    "z": "dxdeskSlaScheduler004",
+    "name": "Service token",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "wires": [
+      [
+        "sla-prepare"
+      ]
+    ],
+    "x": 520,
+    "y": 100
+  },
+  {
+    "id": "sla-prepare",
+    "type": "function",
+    "z": "dxdeskSlaScheduler004",
+    "name": "Prepare API call",
+    "func": "if (msg.statusCode !== 200 || !msg.payload || !msg.payload.access_token) {\n  node.warn('SLA: service token unavailable (' + msg.statusCode + ')');\n  return null;\n}\nmsg.url = env.get('DXDESK_API_URL') + '/api/system/sla/evaluate';\nmsg.headers = { authorization: 'Bearer ' + msg.payload.access_token, 'content-type': 'application/json' };\nmsg.payload = {};\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "sla-evaluate"
+      ]
+    ],
+    "x": 710,
+    "y": 100
+  },
+  {
+    "id": "sla-evaluate",
+    "type": "http request",
+    "z": "dxdeskSlaScheduler004",
+    "name": "Evaluate SLA",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "wires": [
+      [
+        "sla-result"
+      ]
+    ],
+    "x": 900,
+    "y": 100
+  },
+  {
+    "id": "sla-result",
+    "type": "function",
+    "z": "dxdeskSlaScheduler004",
+    "name": "Check result",
+    "func": "if (!(msg.statusCode >= 200 && msg.statusCode < 300)) node.warn('SLA: evaluation failed (' + msg.statusCode + ')');\nreturn null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      []
+    ],
+    "x": 1090,
+    "y": 100
+  }
+]

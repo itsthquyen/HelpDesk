@@ -1,0 +1,58 @@
+[
+  {
+    "id": "dxdeskHello001",
+    "type": "tab",
+    "label": "DX-Desk hello",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "hello-in",
+    "type": "http in",
+    "z": "dxdeskHello001",
+    "name": "",
+    "url": "/dxdesk-hello",
+    "method": "get",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "wires": [
+      [
+        "hello-body"
+      ]
+    ],
+    "x": 140,
+    "y": 100
+  },
+  {
+    "id": "hello-body",
+    "type": "function",
+    "z": "dxdeskHello001",
+    "name": "Body",
+    "func": "msg.headers = {};\nmsg.payload = { status: 'ok', service: 'dx-desk' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "hello-out"
+      ]
+    ],
+    "x": 330,
+    "y": 100
+  },
+  {
+    "id": "hello-out",
+    "type": "http response",
+    "z": "dxdeskHello001",
+    "name": "Response",
+    "statusCode": "",
+    "headers": {},
+    "wires": [],
+    "x": 520,
+    "y": 100
+  }
+]
