@@ -15,7 +15,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-# DX-Desk – Tầng 1 (DX-OS Open-Core). Chạy bằng `make up` ở thư mục gốc kho mã.
+# OpsDesk – Tầng 1 (DX-OS Open-Core). Chạy bằng `make up` ở thư mục gốc kho mã.
 # Mọi image được ghim phiên bản trong .env (không dùng thẻ latest).
 
 name: opsdesk
