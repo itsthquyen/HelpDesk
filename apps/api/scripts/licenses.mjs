@@ -65,7 +65,7 @@ export async function generateNotices(root = defaultRoot) {
   }
   if (!sections.length) throw new Error('No runtime packages found in lockfile');
   await mkdir(dirname(output), { recursive: true });
-  await writeFile(output, 'DX-Desk API — third-party runtime licenses and notices\n' +
+  await writeFile(output, 'OpsDesk API — third-party runtime licenses and notices\n' +
     'Team code: Apache-2.0 (see LICENSE). Dependencies retain the following terms.\n' +
     'Generated offline from the locked, installed production packages and reviewed supplements.\n\n' + sections.join('\n\n' + '='.repeat(72) + '\n\n') + '\n');
   return { output, packages: sections.length };

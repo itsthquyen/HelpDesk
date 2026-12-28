@@ -43,7 +43,7 @@ export function retryDelay(attempts: number, jitter = Math.random()): number {
   return Math.min(60, 2 ** Math.min(6, Math.max(0, attempts - 1))) + Math.floor(Math.max(0, Math.min(1, jitter)) * 3);
 }
 export function notificationText(envelope: Envelope): string {
-  if (envelope.event_type === 'assistant.task_created') return `[DX-Desk] Đã tạo công việc điều tra — ${envelope.event_id}`;
+  if (envelope.event_type === 'assistant.task_created') return `[OpsDesk] Đã tạo công việc điều tra — ${envelope.event_id}`;
   const kinds: Record<string, string> = {
     'ticket.assignment_changed': 'Đã giao nhóm / nhận xử lý',
     'ticket.status_changed': 'Cập nhật trạng thái',
@@ -52,8 +52,8 @@ export function notificationText(envelope: Envelope): string {
   };
   // Do not send title/description/notes, requester details, files or signed links to chat.
   const device = DEVICE_NOTICES[envelope.event_type];
-  if (device) return `[DX-Desk] ${device.text} — đề nghị ${envelope.request_id} — sự kiện ${envelope.event_id}`;
-  return `[DX-Desk] ${kinds[envelope.event_type] ?? 'Cập nhật phiếu'} — phiếu ${envelope.ticket_id} — sự kiện ${envelope.event_id}`;
+  if (device) return `[OpsDesk] ${device.text} — đề nghị ${envelope.request_id} — sự kiện ${envelope.event_id}`;
+  return `[OpsDesk] ${kinds[envelope.event_type] ?? 'Cập nhật phiếu'} — phiếu ${envelope.ticket_id} — sự kiện ${envelope.event_id}`;
 }
 export function validAck(item: Delivery, ack: Ack): boolean {
   if (item.destination === 'device_request') {
