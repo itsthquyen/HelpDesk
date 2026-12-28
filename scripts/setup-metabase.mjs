@@ -24,8 +24,8 @@ import { dashboardCards, dashboardName, questions } from '../infra/metabase/dash
 const keys = ['METABASE_VERSION', 'METABASE_PORT', 'METABASE_PUBLIC_URL', 'METABASE_DB_PASSWORD',
   'METABASE_REPORTING_PASSWORD', 'METABASE_ADMIN_PASSWORD', 'METABASE_EMBED_SECRET', 'METABASE_DASHBOARD_ID'];
 const email = 'metabase-admin@dxdesk.local';
-const sourceName = 'DX-Desk reporting';
-const collectionName = 'DX-Desk reports';
+const sourceName = 'OpsDesk reporting';
+const collectionName = 'OpsDesk reports';
 
 export function metabaseEnabled(env) {
   return (process.env.COMPOSE_PROFILES ?? env.COMPOSE_PROFILES ?? '').split(',').map(value => value.trim()).includes('full');
@@ -79,8 +79,8 @@ export async function provisionMetabase(url, env, fetcher = fetch) {
   if (properties['setup-token']) {
     await call('/api/setup', 'POST', {
       token: properties['setup-token'],
-      user: { first_name: 'DX-Desk', last_name: 'Admin', email, password: env.METABASE_ADMIN_PASSWORD },
-      prefs: { site_name: 'DX-Desk Reports', allow_tracking: false },
+      user: { first_name: 'OpsDesk', last_name: 'Admin', email, password: env.METABASE_ADMIN_PASSWORD },
+      prefs: { site_name: 'OpsDesk Reports', allow_tracking: false },
     });
   }
   token = (await call('/api/session', 'POST', { username: email, password: env.METABASE_ADMIN_PASSWORD })).id;
@@ -95,7 +95,7 @@ export async function provisionMetabase(url, env, fetcher = fetch) {
     previousSource ? 'PUT' : 'POST', { name: sourceName, engine: 'postgres', details, is_full_sync: false });
   const collections = await call('/api/collection');
   const collection = collections.find(item => item.name === collectionName && item.location === '/')
-    ?? await call('/api/collection', 'POST', { name: collectionName, description: 'Báo cáo DX-Desk từ view tổng hợp.' });
+    ?? await call('/api/collection', 'POST', { name: collectionName, description: 'Báo cáo OpsDesk từ view tổng hợp.' });
 
   const existing = await call('/api/card');
   const cards = [];

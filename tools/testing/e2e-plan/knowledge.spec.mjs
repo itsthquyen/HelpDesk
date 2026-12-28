@@ -47,7 +47,7 @@ test.describe('E2E-KB', () => {
     if (/LOGIN AS|Unauthorized/i.test(await logged.locator('body').innerText())) {
       await logged.getByText(/LOGIN AS/i).first().click(); await logged.waitForTimeout(3000);
       if (await logged.locator('#username').count()) { await logged.locator('#username').fill('e2e.emp.a'); await logged.locator('#password').fill(cfg.password); await logged.locator('#kc-login').click(); }
-      else { const strat = logged.getByText(/Keycloak|DX-Desk|SSO/i).first(); if (await strat.count()) { await strat.click(); await logged.waitForTimeout(3000); if (await logged.locator('#username').count()) { await logged.locator('#username').fill('e2e.emp.a'); await logged.locator('#password').fill(cfg.password); await logged.locator('#kc-login').click(); } } }
+      else { const strat = logged.getByText(/Keycloak|OpsDesk|SSO/i).first(); if (await strat.count()) { await strat.click(); await logged.waitForTimeout(3000); if (await logged.locator('#username').count()) { await logged.locator('#username').fill('e2e.emp.a'); await logged.locator('#password').fill(cfg.password); await logged.locator('#kc-login').click(); } } }
       await logged.waitForTimeout(4000); await logged.goto(base + '/ho-tro/vpn'); await logged.waitForTimeout(3000);
     }
     const article = await logged.locator('body').innerText(); e.note('Bài /ho-tro/vpn (đã đăng nhập SSO): ' + article.replace(/\s+/g, ' ').slice(0, 160));

@@ -15,12 +15,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// W7-01: sao lưu và khôi phục dữ liệu DX-Desk.
+// W7-01: sao lưu và khôi phục dữ liệu OpsDesk.
 //   node scripts/dxdesk.mjs backup                       # một bản mới trong BACKUP_DIR, giữ BACKUP_KEEP bản
 //   node scripts/dxdesk.mjs restore <thư-mục> --xac-nhan # khôi phục vào project Compose hiện hành
-// Phạm vi: CSDL PostgreSQL của DX-Desk, Keycloak (cùng vai trò/role), Mattermost, Wiki.js, Metabase
+// Phạm vi: CSDL PostgreSQL của OpsDesk, Keycloak (cùng vai trò/role), Mattermost, Wiki.js, Metabase
 // và volume SeaweedFS (tệp đính kèm, biên bản PDF). Không sao lưu: .env/secret, chỉ mục Qdrant (dựng lại
-// từ Wiki), chữ ký ClamAV, tệp tải lên trong Mattermost (DX-Desk chỉ gửi thông báo chữ).
+// từ Wiki), chữ ký ClamAV, tệp tải lên trong Mattermost (OpsDesk chỉ gửi thông báo chữ).
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
@@ -84,7 +84,7 @@ export function validateManifest(manifest) {
     if (file.kind === 'database' && !(file.service && file.user && file.database)) throw new Error(`Thiếu thông tin CSDL của ${file.name}.`);
   }
   if (!manifest.files.some(file => file.kind === 'database' && file.service === 'postgres')) {
-    throw new Error('Bản sao lưu không có CSDL chính của DX-Desk.');
+    throw new Error('Bản sao lưu không có CSDL chính của OpsDesk.');
   }
   return manifest;
 }
@@ -94,7 +94,7 @@ export function validateRestorePlan(manifest, env) {
   validateManifest(manifest);
   const databases = manifest.files.filter(file => file.kind === 'database');
   const knownServices = new Set(['postgres', 'wiki-db', 'mattermost-db', 'metabase-db']);
-  if (databases.some(db => !knownServices.has(db.service))) throw new Error('Bản sao có dịch vụ CSDL không thuộc DX-Desk.');
+  if (databases.some(db => !knownServices.has(db.service))) throw new Error('Bản sao có dịch vụ CSDL không thuộc OpsDesk.');
   const expected = databasePlan({ ...env, COMPOSE_PROFILES: manifest.profiles ?? '' }, new Set(databases.map(db => db.service)));
   const key = db => JSON.stringify([db.service, db.user, db.database]);
   if (databases.length !== expected.length || new Set(databases.map(key)).size !== expected.length ||

@@ -81,7 +81,7 @@ try {
       assert.equal(await page.getByText('Đang tải cấu hình module...').count(), 0);
       // The public catalogue remains reachable after navigation consolidation removed its sidebar entry.
       await page.goto(origin + '/du-lieu');
-      await page.getByRole('heading', { name: 'Danh mục dữ liệu DX-Desk' }).waitFor();
+      await page.getByRole('heading', { name: 'Danh mục dữ liệu OpsDesk' }).waitFor();
       await page.screenshot({ path: resolve(reportDir, 'web-config-header-timeout.png'), fullPage: true });
     } finally {
       await page.unroute('**/config/modules.json');
@@ -127,7 +127,7 @@ try {
   });
   await check('W5-07: guest opens public catalog and inspects JSON-LD on mobile', async () => {
     await page.goto(origin + '/du-lieu');
-    await page.getByRole('heading', { name: 'Danh mục dữ liệu DX-Desk' }).waitFor();
+    await page.getByRole('heading', { name: 'Danh mục dữ liệu OpsDesk' }).waitFor();
     const catalog = await page.request.get(origin + '/ld/catalog');
     assert.match(catalog.headers()['content-type'], /^application\/ld\+json/);
     assert.equal((await catalog.json())['dcat:dataset'].length, 3);
