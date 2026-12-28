@@ -2,26 +2,21 @@
 
 > **Derived from [DX-Desk](https://github.com/TLU-OpenCoreSQN/dx-desk) v1.0.0** (commit `7c2c259`) by TLU-OpenCoreSQN,
 > Apache-2.0. Main change so far: n8n (not OSI-approved) is replaced by [Node-RED](docs/adr/0013-node-red-thay-n8n.md).
-> See [NOTICE](NOTICE). The test results, resource measurements, screenshots and live trial referred to below belong
-> to the original DX-Desk release, not to this derivative. Internal identifiers still use the `dxdesk` name.
+> See [NOTICE](NOTICE). The test results, resource measurements and screenshots referred to below belong to the
+> original DX-Desk release, not to this derivative. Internal identifiers still use the `dxdesk` name.
 
 **English** | [Tiếng Việt](README.vi.md)
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![REUSE compliant](https://img.shields.io/badge/REUSE-compliant-green.svg)](https://reuse.software/)
-[![CI](https://github.com/TLU-OpenCoreSQN/dx-desk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TLU-OpenCoreSQN/dx-desk/actions/workflows/ci.yml)
+[![CI](https://github.com/itsthquyen/HelpDesk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/itsthquyen/HelpDesk/actions/workflows/ci.yml)
 
-DX-Desk is an internal IT service desk that receives, routes and automates IT requests. It is built on a
+OpsDesk is an internal IT service desk that receives, routes and automates IT requests. It is built on a
 DX-OS Open-Core platform and follows the H-P-D-I model (Human, Process, Data, Intelligence).
 
-> **Version: 1.0.0.** Source, checksums, release notes and verification evidence are published on the
-> [v1.0.0 release page](https://github.com/TLU-OpenCoreSQN/dx-desk/releases/tag/v1.0.0).
-> See the [CHANGELOG](CHANGELOG.md), [release checklist](docs/phat-hanh-v1.0.0.md) and documented implementation limits below.
-
-> **Live trial:** <https://desk.nvquyen.id.vn>, the internet deployment described in
-> [ADR 0010](docs/adr/0010-noi-chay-ban-internet.md). The demo accounts in this README do not exist there; trial
-> accounts are issued separately by the team. The trial may lag behind `main`: its running version is shown at
-> [`/api/health`](https://desk.nvquyen.id.vn/api/health).
+> **Version: 1.0.0**, inherited from DX-Desk. OpsDesk has no release of its own yet; the original notes and
+> verification evidence are on the [DX-Desk v1.0.0 release page](https://github.com/TLU-OpenCoreSQN/dx-desk/releases/tag/v1.0.0).
+> See the [CHANGELOG](CHANGELOG.md) for what changed in OpsDesk, and the implementation limits below.
 
 ## Table of contents
 
@@ -37,7 +32,7 @@ DX-OS Open-Core platform and follows the H-P-D-I model (Human, Process, Data, In
    2. [Windows PowerShell](#52-windows-powershell)
    3. [Profiles and settings](#53-profiles-and-settings)
    4. [Everyday commands](#54-everyday-commands)
-6. [Using DX-Desk](#6-using-dx-desk)
+6. [Using OpsDesk](#6-using-opsdesk)
    1. [Web addresses](#61-web-addresses)
    2. [Demo accounts](#62-demo-accounts)
    3. [Quick checks](#63-quick-checks)
@@ -65,7 +60,7 @@ requests enter through the API gateway; technical administration consoles are se
 
 ## 2. Features
 
-| Axis | What DX-Desk provides |
+| Axis | What OpsDesk provides |
 |---|---|
 | **H — Human** | Single sign-on with Keycloak and optional OTP; Employee, Agent, Manager and Admin roles; self-service knowledge base (Wiki.js); private support channel in Mattermost; voice input and read-aloud in the AI assistant |
 | **P — Process** | Ticket state machine enforced in both the API and PostgreSQL; SLA timers, reminders and pause; auto-routing (for example VPN issues); manager approval queue; device request flow (request → manager approval → IT preparation → handover with a PDF record); outbox with retry to Node-RED workflows |
@@ -78,7 +73,7 @@ new domain behaviour may still require application code.
 
 ## 3. Architecture
 
-![DX-Desk Architecture](./docs/images/architecture.png)
+![OpsDesk Architecture](./docs/images/architecture.png)
 
 The diagram shows logical responsibilities, not three separate deployments. For the image build and
 deployment flow, see [container images](docs/container-images.md). The SVG source remains editable in
@@ -89,7 +84,7 @@ diagrams.net: [architecture.svg](docs/images/architecture.svg).
 | Layer | Responsibility | Components in this repository |
 |---|---|---|
 | Tier 1 — headless core services | Identity, gateway, structured/unstructured data, scanning and workflow execution | Keycloak, APISIX, PostgreSQL/PostgREST, SeaweedFS, ClamAV, Node-RED and Qdrant; services expose APIs/protocols, with technical administration separate from end-user work |
-| Tier 2 — shared H-P-D-I capabilities and user experience | Workspace, knowledge, collaboration, shared process APIs, SQL/BI and AI assistance | DX-Desk portal and shared NestJS APIs; Wiki.js, Mattermost, Metabase; role-scoped Agent, Wiki indexer and reusable configuration |
+| Tier 2 — shared H-P-D-I capabilities and user experience | Workspace, knowledge, collaboration, shared process APIs, SQL/BI and AI assistance | OpsDesk portal and shared NestJS APIs; Wiki.js, Mattermost, Metabase; role-scoped Agent, Wiki indexer and reusable configuration |
 | Tier 3 — domain scenarios | IT support and device-request business rules that use the shared capabilities | Ticket categories, routing/SLA/approval rules and the device preparation/handover flow in the existing apps and `config/doanh-nghiep`; no extra Tier 3 service is deployed |
 
 One application can implement shared capabilities and domain-specific screens. A frontend is not
@@ -202,20 +197,9 @@ node scripts/dxdesk.mjs verify
 
 [Container build and publication guide](docs/container-images.md) covers the API, web, device app and AI Agent. The Agent and Wiki indexer share a packaged image and do not mount application source. Leave `DXDESK_IMAGE_TAG` empty for source builds; set an existing published version/SHA for prebuilt images. The workflow creates no GitHub Release.
 
-The four packages are public under [TLU-OpenCoreSQN Packages](https://github.com/orgs/TLU-OpenCoreSQN/packages):
-
-| Component | Public package |
-|---|---|
-| API | [dx-desk-api](https://github.com/orgs/TLU-OpenCoreSQN/packages/container/package/dx-desk-api) |
-| Portal | [dx-desk-web](https://github.com/orgs/TLU-OpenCoreSQN/packages/container/package/dx-desk-web) |
-| Device app | [dx-desk-device-request](https://github.com/orgs/TLU-OpenCoreSQN/packages/container/package/dx-desk-device-request) |
-| Agent / Wiki indexer | [dx-desk-assistant](https://github.com/orgs/TLU-OpenCoreSQN/packages/container/package/dx-desk-assistant) |
-
-Use the `v1.0.0` source checkout with image tag `1.0.0`: set `DXDESK_IMAGE_TAG=1.0.0` in `.env`,
-then run `node scripts/dxdesk.mjs up`. All four images must be available before deployment. The
-[release evidence](https://github.com/TLU-OpenCoreSQN/dx-desk/releases/download/v1.0.0/release-evidence.json)
-records the exact source SHA, CI runs, image digests and anonymous pull results. Earlier image snapshots
-remain separate versions; existing tags are not rewritten.
+OpsDesk has not published any images yet, so leave `DXDESK_IMAGE_TAG` empty and build from source. The
+[TLU-OpenCoreSQN packages](https://github.com/orgs/TLU-OpenCoreSQN/packages) contain the original DX-Desk 1.0.0
+and do not include the OpsDesk changes.
 
 ### 5.4 Everyday commands
 
@@ -228,17 +212,16 @@ remain separate versions; existing tags are not rewritten.
 | `node scripts/dxdesk.mjs config validate` | Validate the enterprise configuration |
 | `node scripts/dxdesk.mjs import-nhan-vien <csv>` | Import employees from CSV into Keycloak (dry run by default; add `--thuc-hien` to write) |
 
-## 6. Using DX-Desk
+## 6. Using OpsDesk
 
 ### 6.1 Web addresses
 
 | Address | What you get |
 |---|---|
-| http://localhost:9080 | DX-Desk web: create and follow IT tickets, work queue (`/work-queue`), approvals (`/approvals`), AI assistant (`/tro-ly`), reports (`/bao-cao`), open data (`/du-lieu`) |
+| http://localhost:9080 | OpsDesk web: create and follow IT tickets, work queue (`/work-queue`), approvals (`/approvals`), AI assistant (`/tro-ly`), reports (`/bao-cao`), open data (`/du-lieu`) |
 | http://localhost:9080/thiet-bi/ | Second app, "Device request": shares the sign-in and calls PostgREST directly with the user's token |
 | http://localhost:18030 | Wiki.js knowledge base |
 | http://localhost:18065 | Mattermost support channel |
-| https://desk.nvquyen.id.vn | Public trial of the DX-Desk web (internet deployment, separate trial accounts) |
 
 The user interface is in Vietnamese. Portal/device application requests go through APISIX; identity,
 knowledge, collaboration and BI services use their configured addresses. Employees see only their own
@@ -312,7 +295,9 @@ defaults to a dry run; applying it needs a demo or test database and a real iden
 | **Auto test — system and UI** | Desktop/mobile browsers, stack, OTP, workflows, both clean-install profiles and upstream services | Verification scripts are versioned with the source: [source and coverage](docs/ket-qua-kiem-thu.md#1-auto-test--bộ-kiểm-thử-trong-source) |
 | **Manual test — Excel testcase catalogue** | 201 cases across 17 functional groups, with steps and expected results | Reference results from the 2026-12-05 report: **196 passed · 4 failed · 1 blocked (97.51%)**; [summary tables](docs/ket-qua-kiem-thu.md#2-manual-test--bộ-testcase-excel-và-kết-quả-tham-chiếu) |
 
-**CI at the `v1.0.0` tag (`1a52203`): 16/16 jobs succeeded** — [logs and artifacts](https://github.com/TLU-OpenCoreSQN/dx-desk/actions/runs/47613321502).
+**OpsDesk CI:** [runs on this repository](https://github.com/itsthquyen/HelpDesk/actions/workflows/ci.yml).
+
+**Original DX-Desk CI at the `v1.0.0` tag (`1a52203`): 16/16 jobs succeeded** — [logs and artifacts](https://github.com/TLU-OpenCoreSQN/dx-desk/actions/runs/47613321502).
 The Excel report records these figures as a Playwright run on `b096450` with **5 uncommitted files**, before the release.
 They are reference results for the testcase catalogue, not confirmation of an independent manual run on `v1.0.0`.
 See the [detailed report and non-passing cases](docs/ket-qua-kiem-thu.md). Only the summary is published; the Excel file is not uploaded to Git.
@@ -322,7 +307,7 @@ See the [detailed report and non-passing cases](docs/ket-qua-kiem-thu.md). Only 
 ## 8. Project Structure
 
 ```text
-dx-desk/
+HelpDesk/
 ├── apps/
 │   ├── web/
 │   │   └── src/
@@ -383,8 +368,8 @@ longer in the tree; they remain in Git history under `docs/archive/` at tag `v1.
 
 ## 10. License and copyright
 
-DX-Desk is free and open source software released under the [Apache License 2.0](LICENSE).
-Copyright © 2026 TLU-OpenCoreSQN. Every source file carries its copyright and license in a header that follows
+OpsDesk is free and open source software released under the [Apache License 2.0](LICENSE). It is derived from
+DX-Desk, Copyright © 2026 TLU-OpenCoreSQN; [NOTICE](NOTICE) lists the changes. Every source file carries its copyright and license in a header that follows
 the [REUSE](https://reuse.software/) specification; a few fonts, knowledge articles and synthetic data files
 use OFL-1.1, CC-BY-4.0 or CC0-1.0 as listed in [COPYRIGHT.txt](COPYRIGHT.txt) and [REUSE.toml](REUSE.toml).
 Third-party components keep their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
@@ -397,11 +382,12 @@ recorded in [data licensing](docs/legal/data-licensing.md); font/signature data 
 ## 11. Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Report bugs and suggest features through
-[GitHub Issues](https://github.com/TLU-OpenCoreSQN/dx-desk/issues).
+[GitHub Issues](https://github.com/itsthquyen/HelpDesk/issues).
 
 ## 12. Authors
 
-DX-Desk is developed by **[TLU-OpenCoreSQN](https://github.com/TLU-OpenCoreSQN)**.
+OpsDesk is derived from [DX-Desk](https://github.com/TLU-OpenCoreSQN/dx-desk), developed by
+**[TLU-OpenCoreSQN](https://github.com/TLU-OpenCoreSQN)**. The authors of DX-Desk are:
 
 | Author | GitHub | Email |
 |---|---|---|
@@ -411,6 +397,6 @@ DX-Desk is developed by **[TLU-OpenCoreSQN](https://github.com/TLU-OpenCoreSQN)*
 
 ## 13. Contact
 
-- Project questions, bug reports and feature requests: [GitHub Issues](https://github.com/TLU-OpenCoreSQN/dx-desk/issues).
+- Project questions, bug reports and feature requests: [GitHub Issues](https://github.com/itsthquyen/HelpDesk/issues).
 - Direct contact: use the team members' email addresses in the Authors table above.
 - Development and pull requests: see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -15,7 +15,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-export const dashboardName = 'DX-Desk · IT nghẽn ở đâu?';
+export const dashboardName = 'OpsDesk · IT nghẽn ở đâu?';
 export const questions = [
   { name: 'Phiếu đang mở', display: 'scalar', sql: 'SELECT open_tickets FROM reporting.ticket_overview', width: 6 },
   { name: 'Phiếu đã giải quyết', display: 'scalar', sql: 'SELECT resolved_tickets FROM reporting.ticket_overview', width: 6 },

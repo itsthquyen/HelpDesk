@@ -2,26 +2,21 @@
 
 > **Phát triển từ [DX-Desk](https://github.com/TLU-OpenCoreSQN/dx-desk) v1.0.0** (commit `7c2c259`) của TLU-OpenCoreSQN,
 > Apache-2.0. Thay đổi chính tới nay: thay n8n (không được OSI công nhận) bằng [Node-RED](docs/adr/0013-node-red-thay-n8n.md).
-> Xem [NOTICE](NOTICE). Kết quả kiểm thử, số đo tài nguyên, ảnh chụp và bản chạy thử nêu bên dưới thuộc về bản
-> DX-Desk gốc, không phải bản này. Định danh nội bộ vẫn dùng tên `dxdesk`.
+> Xem [NOTICE](NOTICE). Kết quả kiểm thử, số đo tài nguyên và ảnh chụp nêu bên dưới thuộc về bản DX-Desk gốc,
+> không phải bản này. Định danh nội bộ vẫn dùng tên `dxdesk`.
 
 [English](README.md) | **Tiếng Việt**
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![REUSE compliant](https://img.shields.io/badge/REUSE-compliant-green.svg)](https://reuse.software/)
-[![CI](https://github.com/TLU-OpenCoreSQN/dx-desk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TLU-OpenCoreSQN/dx-desk/actions/workflows/ci.yml)
+[![CI](https://github.com/itsthquyen/HelpDesk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/itsthquyen/HelpDesk/actions/workflows/ci.yml)
 
-DX-Desk là hệ thống tiếp nhận, điều phối và tự động xử lý yêu cầu IT nội bộ, xây dựng trên nền tảng
+OpsDesk là hệ thống tiếp nhận, điều phối và tự động xử lý yêu cầu IT nội bộ, xây dựng trên nền tảng
 DX-OS Open-Core theo mô hình H-P-D-I (Con người, Quy trình, Dữ liệu, Trí tuệ).
 
-> **Phiên bản: 1.0.0.** Source, checksum, ghi chú và bằng chứng kiểm chứng được công bố tại
-> [trang phát hành v1.0.0](https://github.com/TLU-OpenCoreSQN/dx-desk/releases/tag/v1.0.0).
-> Xem [CHANGELOG](CHANGELOG.md), [checklist phát hành](docs/phat-hanh-v1.0.0.md) và giới hạn hiện thực bên dưới.
-
-> **Bản chạy thử:** <https://desk.nvquyen.id.vn>, là bản internet mô tả trong
-> [ADR 0010](docs/adr/0010-noi-chay-ban-internet.md). Các tài khoản mẫu trong README không tồn tại ở đây; tài khoản thử
-> do nhóm cấp riêng. Bản chạy thử có thể chậm hơn `main`: phiên bản đang chạy xem tại
-> [`/api/health`](https://desk.nvquyen.id.vn/api/health).
+> **Phiên bản: 1.0.0**, kế thừa từ DX-Desk. OpsDesk chưa có bản phát hành riêng; ghi chú và bằng chứng kiểm chứng
+> của bản gốc nằm tại [trang phát hành DX-Desk v1.0.0](https://github.com/TLU-OpenCoreSQN/dx-desk/releases/tag/v1.0.0).
+> Xem [CHANGELOG](CHANGELOG.md) để biết OpsDesk thay đổi những gì, và giới hạn hiện thực bên dưới.
 
 ## Mục lục
 
@@ -37,7 +32,7 @@ DX-OS Open-Core theo mô hình H-P-D-I (Con người, Quy trình, Dữ liệu, T
    2. [Windows PowerShell](#52-windows-powershell)
    3. [Hồ sơ dịch vụ và cấu hình](#53-hồ-sơ-dịch-vụ-và-cấu-hình)
    4. [Lệnh thường dùng](#54-lệnh-thường-dùng)
-6. [Sử dụng DX-Desk](#6-sử-dụng-dx-desk)
+6. [Sử dụng OpsDesk](#6-sử-dụng-opsdesk)
    1. [Địa chỉ truy cập](#61-địa-chỉ-truy-cập)
    2. [Tài khoản mẫu](#62-tài-khoản-mẫu)
    3. [Kiểm tra nhanh](#63-kiểm-tra-nhanh)
@@ -65,7 +60,7 @@ Request portal/thiết bị đi qua cổng API; màn hình quản trị kỹ thu
 
 ## 2. Tính năng
 
-| Trục | DX-Desk cung cấp |
+| Trục | OpsDesk cung cấp |
 |---|---|
 | **H — Con người** | Đăng nhập một lần bằng Keycloak, OTP tùy chọn; vai trò Employee, Agent, Manager, Admin; tri thức tự phục vụ (Wiki.js); kênh riêng cho nhóm hỗ trợ trên Mattermost; nhập giọng nói và đọc phản hồi trong trợ lý AI |
 | **P — Quy trình** | Máy trạng thái phiếu kiểm ở cả API và PostgreSQL; SLA có nhắc hạn và tạm dừng; tự định tuyến (ví dụ sự cố VPN); hàng đợi phê duyệt của Manager; luồng xin thiết bị (đề nghị → quản lý duyệt → IT chuẩn bị → bàn giao kèm biên bản PDF); outbox có thử lại tới workflow Node-RED |
@@ -78,7 +73,7 @@ thể cần bổ sung mã ứng dụng.
 
 ## 3. Kiến trúc
 
-![Kiến trúc DX-Desk](./docs/images/architecture.png)
+![Kiến trúc OpsDesk](./docs/images/architecture.png)
 
 Sơ đồ thể hiện trách nhiệm logic, không phải ba hệ thống triển khai riêng. Luồng build, publish và triển khai
 image: [container images](docs/container-images.md). Bản [architecture.svg](docs/images/architecture.svg)
@@ -89,7 +84,7 @@ giữ dữ liệu chỉnh sửa bằng diagrams.net.
 | Tầng | Trách nhiệm | Thành phần trong kho |
 |---|---|---|
 | Tầng 1 — dịch vụ lõi headless | Định danh, gateway, dữ liệu cấu trúc/phi cấu trúc, quét tệp và thực thi workflow | Keycloak, APISIX, PostgreSQL/PostgREST, SeaweedFS, ClamAV, Node-RED và Qdrant; cung cấp API/giao thức, tách quản trị kỹ thuật khỏi thao tác người dùng |
-| Tầng 2 — năng lực và trải nghiệm H-P-D-I dùng chung | Cổng làm việc, tri thức, cộng tác, API quy trình, SQL/BI và trợ lý AI | Portal DX-Desk và API NestJS dùng chung; Wiki.js, Mattermost, Metabase; Agent theo quyền, Wiki indexer và cấu hình tái sử dụng |
+| Tầng 2 — năng lực và trải nghiệm H-P-D-I dùng chung | Cổng làm việc, tri thức, cộng tác, API quy trình, SQL/BI và trợ lý AI | Portal OpsDesk và API NestJS dùng chung; Wiki.js, Mattermost, Metabase; Agent theo quyền, Wiki indexer và cấu hình tái sử dụng |
 | Tầng 3 — bài toán nghiệp vụ | Quy tắc hỗ trợ IT và cấp thiết bị sử dụng các năng lực dùng chung | Danh mục phiếu, định tuyến/SLA/phê duyệt và luồng chuẩn bị/bàn giao thiết bị trong ứng dụng hiện có và `config/doanh-nghiep`; không triển khai thêm dịch vụ Tầng 3 |
 
 Một ứng dụng có thể hiện thực cả năng lực dùng chung lẫn màn hình nghiệp vụ riêng. Frontend không mặc nhiên
@@ -197,20 +192,9 @@ node scripts/dxdesk.mjs verify
 
 [Hướng dẫn đóng gói và publish image theo phiên bản](docs/container-images.md) cho API, web, ứng dụng cấp thiết bị và Agent AI. Agent và bộ lập chỉ mục Wiki dùng chung một image, không cần mount source. Để `DXDESK_IMAGE_TAG` trống khi tự build từ source; chỉ đặt phiên bản/SHA đã publish khi dùng image có sẵn. Workflow không tạo GitHub Release mới.
 
-Bốn package đã Public tại [TLU-OpenCoreSQN Packages](https://github.com/orgs/TLU-OpenCoreSQN/packages):
-
-| Thành phần | Package công khai |
-|---|---|
-| API | [dx-desk-api](https://github.com/orgs/TLU-OpenCoreSQN/packages/container/package/dx-desk-api) |
-| Portal | [dx-desk-web](https://github.com/orgs/TLU-OpenCoreSQN/packages/container/package/dx-desk-web) |
-| Ứng dụng thiết bị | [dx-desk-device-request](https://github.com/orgs/TLU-OpenCoreSQN/packages/container/package/dx-desk-device-request) |
-| Agent / Wiki indexer | [dx-desk-assistant](https://github.com/orgs/TLU-OpenCoreSQN/packages/container/package/dx-desk-assistant) |
-
-Dùng source tại tag `v1.0.0` cùng image tag `1.0.0`: đặt `DXDESK_IMAGE_TAG=1.0.0` trong `.env`,
-rồi chạy `node scripts/dxdesk.mjs up`. Chỉ triển khai khi đủ bốn image.
-[Bằng chứng phát hành](https://github.com/TLU-OpenCoreSQN/dx-desk/releases/download/v1.0.0/release-evidence.json)
-ghi đúng SHA source, CI, digest image và kết quả pull không đăng nhập. Các snapshot cũ giữ phiên bản riêng,
-không ghi đè tag đã công bố.
+OpsDesk chưa phát hành image nào, nên hãy để trống `DXDESK_IMAGE_TAG` và build từ source. Các
+[package của TLU-OpenCoreSQN](https://github.com/orgs/TLU-OpenCoreSQN/packages) là bản DX-Desk 1.0.0 gốc,
+không có các thay đổi của OpsDesk.
 
 ### 5.4 Lệnh thường dùng
 
@@ -223,17 +207,16 @@ không ghi đè tag đã công bố.
 | `node scripts/dxdesk.mjs config validate` | Kiểm tra cấu hình doanh nghiệp |
 | `node scripts/dxdesk.mjs import-nhan-vien <csv>` | Nhập nhân viên từ CSV vào Keycloak (mặc định chạy thử; thêm `--thuc-hien` để ghi) |
 
-## 6. Sử dụng DX-Desk
+## 6. Sử dụng OpsDesk
 
 ### 6.1 Địa chỉ truy cập
 
 | Địa chỉ | Nội dung |
 |---|---|
-| http://localhost:9080 | Web DX-Desk: tạo và theo dõi phiếu IT, bảng việc (`/work-queue`), phê duyệt (`/approvals`), trợ lý AI (`/tro-ly`), báo cáo (`/bao-cao`), dữ liệu mở (`/du-lieu`) |
+| http://localhost:9080 | Web OpsDesk: tạo và theo dõi phiếu IT, bảng việc (`/work-queue`), phê duyệt (`/approvals`), trợ lý AI (`/tro-ly`), báo cáo (`/bao-cao`), dữ liệu mở (`/du-lieu`) |
 | http://localhost:9080/thiet-bi/ | Ứng dụng 2 "Xin cấp thiết bị": dùng chung đăng nhập, gọi thẳng PostgREST bằng token người dùng |
 | http://localhost:18030 | Tri thức Wiki.js |
 | http://localhost:18065 | Kênh hỗ trợ Mattermost |
-| https://desk.nvquyen.id.vn | Bản chạy thử công khai của web DX-Desk (bản internet, tài khoản thử cấp riêng) |
 
 Request ứng dụng portal/thiết bị đi qua APISIX; dịch vụ định danh, tri thức, cộng tác và BI dùng địa chỉ cấu hình
 riêng. Employee chỉ xem dữ liệu của mình, Agent và Manager xem dữ liệu hỗ trợ, chỉ Manager
@@ -307,7 +290,9 @@ và identity map thật.
 | **Auto test — hệ thống và giao diện** | Browser desktop/mobile, stack, OTP, workflow, cài mới hai profile và dịch vụ tích hợp | Bộ script kiểm thử nằm trong source: [source và phạm vi](docs/ket-qua-kiem-thu.md#1-auto-test--bộ-kiểm-thử-trong-source) |
 | **Manual test — bộ testcase Excel** | 201 ca thuộc 17 nhóm chức năng, có bước thực hiện và kết quả mong đợi | Kết quả tham chiếu trong báo cáo 05/12/2026: **196 đạt · 4 lỗi · 1 bị chặn (97,51%)**; [bảng tổng hợp](docs/ket-qua-kiem-thu.md#2-manual-test--bộ-testcase-excel-và-kết-quả-tham-chiếu) |
 
-**CI tại tag `v1.0.0` (`1a52203`): 16/16 job thành công** — [xem log và artifact](https://github.com/TLU-OpenCoreSQN/dx-desk/actions/runs/47613321502).
+**CI của OpsDesk:** [các lượt chạy trên kho này](https://github.com/itsthquyen/HelpDesk/actions/workflows/ci.yml).
+
+**CI của DX-Desk gốc tại tag `v1.0.0` (`1a52203`): 16/16 job thành công** — [xem log và artifact](https://github.com/TLU-OpenCoreSQN/dx-desk/actions/runs/47613321502).
 Số liệu từ Excel được báo cáo ghi nhận bằng Playwright trên `b096450` kèm **5 tệp chưa commit**, trước phát hành;
 đây là kết quả tham chiếu của bộ testcase, chưa phải xác nhận một lượt manual độc lập trên `v1.0.0`.
 Xem [báo cáo chi tiết và các ca chưa đạt](docs/ket-qua-kiem-thu.md). Chỉ công bố số liệu tổng hợp, không đưa file Excel lên Git.
@@ -315,7 +300,7 @@ Xem [báo cáo chi tiết và các ca chưa đạt](docs/ket-qua-kiem-thu.md). C
 ## 8. Cấu trúc kho mã
 
 ```text
-dx-desk/
+HelpDesk/
 ├── apps/
 │   ├── web/
 │   │   └── src/
@@ -376,7 +361,8 @@ cây thư mục; vẫn xem được trong lịch sử Git tại `docs/archive/` 
 
 ## 10. Giấy phép và bản quyền
 
-DX-Desk là phần mềm tự do nguồn mở, phát hành theo [Apache License 2.0](LICENSE). Bản quyền © 2026 TLU-OpenCoreSQN.
+OpsDesk là phần mềm tự do nguồn mở, phát hành theo [Apache License 2.0](LICENSE), phát triển từ DX-Desk.
+Bản quyền mã gốc © 2026 TLU-OpenCoreSQN; các thay đổi được liệt kê trong [NOTICE](NOTICE).
 Mỗi tệp mã nguồn ghi bản quyền và giấy phép ở phần đầu tệp theo chuẩn [REUSE](https://reuse.software/); một số phông
 chữ, bài tri thức và dữ liệu giả lập dùng OFL-1.1, CC-BY-4.0 hoặc CC0-1.0 như liệt kê trong
 [COPYRIGHT.txt](COPYRIGHT.txt) và [REUSE.toml](REUSE.toml). Thành phần bên thứ ba giữ giấy phép riêng: xem
@@ -391,11 +377,12 @@ Quyền phân phối font metrics Core14 và GPL v2 nhúng trong các archive Cl
 ## 11. Đóng góp
 
 Xem [CONTRIBUTING.md](CONTRIBUTING.md). Báo lỗi hoặc đề xuất qua
-[GitHub Issues](https://github.com/TLU-OpenCoreSQN/dx-desk/issues).
+[GitHub Issues](https://github.com/itsthquyen/HelpDesk/issues).
 
 ## 12. Tác giả
 
-DX-Desk do đội **[TLU-OpenCoreSQN](https://github.com/TLU-OpenCoreSQN)** phát triển.
+OpsDesk phát triển từ [DX-Desk](https://github.com/TLU-OpenCoreSQN/dx-desk) của đội
+**[TLU-OpenCoreSQN](https://github.com/TLU-OpenCoreSQN)**. Các tác giả của DX-Desk:
 
 | Tác giả | GitHub | Email |
 |---|---|---|
@@ -405,6 +392,6 @@ DX-Desk do đội **[TLU-OpenCoreSQN](https://github.com/TLU-OpenCoreSQN)** phá
 
 ## 13. Liên hệ
 
-- Hỏi đáp về dự án, báo lỗi và đề xuất tính năng: [GitHub Issues](https://github.com/TLU-OpenCoreSQN/dx-desk/issues).
+- Hỏi đáp về dự án, báo lỗi và đề xuất tính năng: [GitHub Issues](https://github.com/itsthquyen/HelpDesk/issues).
 - Liên hệ trực tiếp: dùng email của các thành viên trong bảng Tác giả phía trên.
 - Trao đổi về phát triển và pull request: xem [CONTRIBUTING.md](CONTRIBUTING.md).

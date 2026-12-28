@@ -48,7 +48,7 @@ export default function App() {
       <main className="mx-auto max-w-xl p-8">
         <h1 className="mb-3 text-2xl font-semibold text-content">Xin cấp thiết bị</h1>
         <p role="alert" className={alertClass.danger}>
-          Không thể đăng nhập lúc này. Vui lòng tải lại trang hoặc quay về DX-Desk.
+          Không thể đăng nhập lúc này. Vui lòng tải lại trang hoặc quay về OpsDesk.
         </p>
         <div className="mt-4"><BackToDesk /></div>
       </main>
@@ -75,11 +75,11 @@ export function Workspace({ user }: { user: CurrentUser }) {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <div aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-bold text-white">
-              DX
+              OD
             </div>
             <div>
               <h1 className="text-base font-semibold text-content sm:text-lg">Xin cấp thiết bị</h1>
-              <p className="text-xs text-content-muted">Ứng dụng cấp phát · cùng tài khoản và dữ liệu DX-Desk</p>
+              <p className="text-xs text-content-muted">Ứng dụng cấp phát · cùng tài khoản và dữ liệu OpsDesk</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm">

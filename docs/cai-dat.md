@@ -694,7 +694,7 @@ that expires during an answer does not lose the answer or lock the conversation.
 **Support topics:** configured in `config/doanh-nghiep/assistant.json`: network/VPN, accounts/permissions,
 software, devices, ticket process and IT reports. The classifier uses the examples in the configuration, the
 current conversation context and the configured chat model; out-of-scope questions are redirected to IT support.
-The identity is **Trợ lý AI của DX-Desk** (the DX-Desk AI assistant); standalone self-introduction questions have
+The identity is **Trợ lý AI của OpsDesk** (the OpsDesk AI assistant); standalone self-introduction questions have
 a fixed answer even when the provider is unavailable. `answer_rules` limits scope/answer style; `system_facts` is
 product knowledge checked against the source (permissions, screens, 7-day reopening, SLA, devices);
 `answer_examples` are short sample answers that admit unknown information. When business rules change, update the

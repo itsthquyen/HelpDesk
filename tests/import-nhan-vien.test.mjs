@@ -148,7 +148,7 @@ test('password file must live outside the repository and is never overwritten', 
   assert.equal(await readFile(existing, 'utf8'), 'cũ');
 });
 
-/** Keycloak Admin API + cổng DX-Desk giả lập, đủ cho một lần nhập. */
+/** Keycloak Admin API + cổng OpsDesk giả lập, đủ cho một lần nhập. */
 async function mockStack(t) {
   const state = {
     users: [{ id: 'u-agent1', username: 'agent.1', email: 'agent.1@dxdesk.local', roles: ['Agent'], attributes: {} }],

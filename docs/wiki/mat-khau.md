@@ -7,7 +7,7 @@ tags: [mat-khau, tai-khoan, bao-mat]
 
 # Đổi và khôi phục mật khẩu tài khoản tổ chức
 
-Một tài khoản tổ chức dùng cho email, phần mềm nghiệp vụ, Wi-Fi, VPN và DX-Desk. Giữ mật khẩu an toàn là cách
+Một tài khoản tổ chức dùng cho email, phần mềm nghiệp vụ, Wi-Fi, VPN và OpsDesk. Giữ mật khẩu an toàn là cách
 đơn giản nhất để bảo vệ dữ liệu của bạn và của tổ chức.
 
 ## Đặt mật khẩu tốt

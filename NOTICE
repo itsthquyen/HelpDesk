@@ -7,3 +7,6 @@ Changes made in this derivative:
 - Replaced the n8n workflow runtime with Node-RED (Apache-2.0): infra/nodered,
   config/doanh-nghiep/workflows, Compose services, gateway route, runner
   scripts, tests and documentation. See docs/adr/0013-node-red-thay-n8n.md.
+- Renamed the product shown to users from DX-Desk to OpsDesk in the web apps,
+  assistant, notifications, PDF records, sign-in page, reports and Wiki articles
+  (docs/wiki/home.md, mat-khau.md, vpn.md).

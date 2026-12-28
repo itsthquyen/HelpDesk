@@ -39,7 +39,7 @@ const datasets = [
   ['sla-policies', 'Chính sách SLA', 'Mẫu thời hạn phản hồi và xử lý theo mức ưu tiên của cấu hình demo.'],
 ];
 export const sampleCatalog = {
-  '@context': context, '@id': '/ld/catalog', '@type': 'dcat:Catalog', 'dct:title': 'Danh mục dữ liệu giả lập DX-Desk',
+  '@context': context, '@id': '/ld/catalog', '@type': 'dcat:Catalog', 'dct:title': 'Danh mục dữ liệu giả lập OpsDesk',
   'dct:modified': updated,
   'dcat:dataset': datasets.map(([code, title, description]) => ({
     '@id': `/ld/catalog#${code}`, '@type': 'dcat:Dataset', 'dct:title': title, 'dct:description': description,

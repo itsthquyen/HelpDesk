@@ -15,7 +15,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Chế độ sáng/tối dùng chung cho DX-Desk và ứng dụng thiết bị (cùng origin nên cùng khóa lưu).
+// Chế độ sáng/tối dùng chung cho OpsDesk và ứng dụng thiết bị (cùng origin nên cùng khóa lưu).
 // Chỉ có hai chế độ; màu chủ đạo và kiểu giao diện cố định theo thiết kế doanh nghiệp.
 // public/theme-init.js chạy cùng quy tắc trước lần vẽ đầu để không nháy nền trắng: sửa một bên thì sửa cả bên kia.
 

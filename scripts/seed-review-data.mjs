@@ -65,7 +65,7 @@ export function createReviewDataset(identities,now) {
     if(field.occurred_at) {field.occurred_at=ticket.created_at;field.error_message='Yêu cầu báo cáo vượt quá thời gian xử lý';}
   }
   const history=scenarioHistory(dataset.tickets,identities.system,idFor,reference);
-  history.events.forEach(event=>{event.actor_name=event.actor_type==='system' ? 'Tự động hóa DX-Desk' : names.get(event.actor_id) || 'Kỹ thuật viên';});
+  history.events.forEach(event=>{event.actor_name=event.actor_type==='system' ? 'Tự động hóa OpsDesk' : names.get(event.actor_id) || 'Kỹ thuật viên';});
   dataset.roster.forEach(row=>{row.display_name=names.get(row.user_id) || 'Kỹ thuật viên';});
   const employees=identities.users.filter(user=>user.roles.includes('Employee'));
   const states=['pending','pending','pending','pending','pending','pending','pending','pending','approved','approved','approved','approved','approved','approved','preparing','preparing','preparing','preparing','handed_over','handed_over','handed_over','handed_over','rejected','rejected'];

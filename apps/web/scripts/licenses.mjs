@@ -45,5 +45,5 @@ async function visit(name, from) {
 const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
 for (const name of Object.keys(pkg.dependencies)) await visit(name, root);
 await writeFile(resolve(root, 'dist/THIRD-PARTY-LICENSES.txt'),
-  'DX-Desk browser bundle — third-party runtime licenses and notices\n\n' + sections.join('\n\n' + '='.repeat(72) + '\n\n'));
+  'OpsDesk browser bundle — third-party runtime licenses and notices\n\n' + sections.join('\n\n' + '='.repeat(72) + '\n\n'));
 console.log(`Preserved runtime notices for ${sections.length} packages.`);

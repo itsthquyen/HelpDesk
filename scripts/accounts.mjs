@@ -52,7 +52,7 @@ export function keycloakAdminUrl(env) {
   return `http://127.0.0.1:${env.KEYCLOAK_PORT || '8080'}`;
 }
 
-/** Origin the browser uses for DX-Desk (APISIX), without trailing slash. */
+/** Origin the browser uses for OpsDesk (APISIX), without trailing slash. */
 export function webPublicUrl(env) {
   const value = isPublic(env) ? env.DXDESK_PUBLIC_URL : (env.DXDESK_PUBLIC_URL || `http://localhost:${env.APISIX_PORT || '9080'}`);
   if (!value) throw new Error('DXDESK_PUBLIC_URL is required in public mode.');

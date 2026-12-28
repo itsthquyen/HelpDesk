@@ -81,7 +81,7 @@ export function ManagerAnalyticsPage() {
             </div>
           )}
           {state.url && (
-            <iframe src={state.url} title="Bảng báo cáo vận hành DX-Desk" referrerPolicy="no-referrer"
+            <iframe src={state.url} title="Bảng báo cáo vận hành OpsDesk" referrerPolicy="no-referrer"
               onLoad={() => setFrameLoaded(true)}
               className="min-h-[75vh] w-full rounded-lg border border-edge bg-surface"
               sandbox="allow-scripts allow-same-origin allow-downloads" />

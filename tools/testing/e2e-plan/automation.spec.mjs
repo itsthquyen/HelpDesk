@@ -30,7 +30,7 @@ test.describe('E2E-AUTO', () => {
     const posts = await poll(async () => { const p = await mattermostPosts(); return p && p.some(x => x.message.includes(short(t.id))) ? p : null; }, { timeout: 60_000, every: 3000 });
     if (!posts) { test.info().annotations.push({ type: 'blocked', description: 'Không đọc được tin Mattermost của phiếu (bot không có quyền đọc kênh hoặc tin chưa được gửi)' }); test.skip(true, 'blocked'); }
     const mine = posts.filter(x => x.message.includes(short(t.id))); e.note(`Có ${mine.length} tin: ` + mine.map(x => `[${x.channel}] ${x.message}`).join(' | ').slice(0, 300));
-    expect(mine.length).toBeGreaterThan(0); expect(mine.some(x => x.message.includes('[DX-Desk]'))).toBeTruthy();
+    expect(mine.length).toBeGreaterThan(0); expect(mine.some(x => x.message.includes('[OpsDesk]'))).toBeTruthy();
     expect(mine.some(x => x.message.includes(t.title) || /bí mật/.test(x.message)), 'tin chat không chứa tiêu đề phiếu').toBeFalsy();
   });
 

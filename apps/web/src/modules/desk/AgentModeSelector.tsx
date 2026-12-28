@@ -22,7 +22,7 @@ import type { AgentMode } from './assistantApi';
 const modes = [
   {value:'confirm',label:'Luôn xác nhận',description:'Bạn xác nhận trước mọi thao tác ghi.',Icon:Hand},
   {value:'assist',label:'Tự phản hồi/nhận phiếu',description:'Tự nhận phiếu và gửi phản hồi theo yêu cầu. Thao tác khác cần xác nhận.',Icon:ShieldCheck},
-  {value:'autonomous',label:'Toàn quyền (Full access)',description:'Tự làm liên tiếp các thao tác được yêu cầu, không hỏi xác nhận lại. Phạm vi là quyền DX-Desk của tài khoản đang đăng nhập.',Icon:Zap},
+  {value:'autonomous',label:'Toàn quyền (Full access)',description:'Tự làm liên tiếp các thao tác được yêu cầu, không hỏi xác nhận lại. Phạm vi là quyền OpsDesk của tài khoản đang đăng nhập.',Icon:Zap},
 ] as const;
 export const agentModeLabel=(mode:AgentMode,personal=false)=>personal&&mode==='autonomous'?'Toàn quyền (phiếu của tôi)':modes.find(item=>item.value===mode)!.label;
 
@@ -43,7 +43,7 @@ export function AgentModeSelector({value,disabled,onChange,personal=false}:{valu
         <span className="flex-1"><span className="block text-xs font-semibold">{agentModeLabel(item.value,personal)}</span><span className="mt-1 block text-xs leading-5 text-content-muted">{personal&&item.value==='autonomous'?'Tra cứu, phản hồi phiếu và tạo phiếu/đề nghị thiết bị của chính bạn theo yêu cầu. Thiếu dữ kiện thì hỏi bổ sung.':item.description}</span></span>
         {value===item.value && <Check size={15} aria-hidden="true" />}
       </button>)}
-      <p className="border-t border-edge px-3 py-2 text-xs text-content-muted">Chỉ dùng API DX-Desk theo quyền vai trò. Không truy cập máy tính hay Internet bên ngoài.</p>
+      <p className="border-t border-edge px-3 py-2 text-xs text-content-muted">Chỉ dùng API OpsDesk theo quyền vai trò. Không truy cập máy tính hay Internet bên ngoài.</p>
     </div>}
   </div>;
 }

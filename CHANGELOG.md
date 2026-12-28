@@ -15,6 +15,11 @@ Changes made in OpsDesk, derived from DX-Desk 1.0.0. The entries below this sect
 - Mattermost reads its own `MATTERMOST_DB_PASSWORD` instead of `N8N_DB_PASSWORD`.
 - The Compose project is named `opsdesk`, so containers and volumes stay separate from a DX-Desk installation.
 - Workflows reject a malformed `event_id` with 400 and return 502 for upstream failures.
+- The product name shown to users is now OpsDesk: web and device apps, AI assistant, notifications, handover PDF,
+  Keycloak, Mattermost, Metabase and Wiki.js titles. Internal identifiers keep the `dxdesk` name.
+- Migration 045: new automated ticket events show `OpsDesk automation`; recorded history is unchanged.
+- README links to this repository and no longer points to the DX-Desk images and live trial.
+- CI also runs on pushes to `develop` and every `develop-*` branch.
 
 ### Added
 

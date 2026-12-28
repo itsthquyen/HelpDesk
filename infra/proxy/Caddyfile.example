@@ -27,7 +27,7 @@
 	header -Server
 }
 
-# DX-Desk qua APISIX. Header bảo mật còn lại do APISIX đặt.
+# OpsDesk qua APISIX. Header bảo mật còn lại do APISIX đặt.
 desk.example.org {
 	import hsts
 	# Đính kèm 10 MiB đi dạng base64 trong JSON (APISIX cũng chặn ở 20m).
@@ -63,7 +63,7 @@ wiki.example.org {
 }
 
 # Metabase (hồ sơ full). Không đặt X-Frame-Options: DENY ở proxy này: dashboard ký số
-# cần được nhúng vào DX-Desk. API của DX-Desk chỉ cấp URL nhúng cho vai trò Manager.
+# cần được nhúng vào OpsDesk. API của OpsDesk chỉ cấp URL nhúng cho vai trò Manager.
 bao-cao.example.org {
 	import hsts
 	reverse_proxy 127.0.0.1:18031 {

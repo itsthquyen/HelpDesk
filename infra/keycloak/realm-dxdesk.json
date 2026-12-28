@@ -1,6 +1,6 @@
 {
   "realm": "dxdesk",
-  "displayName": "DX-Desk",
+  "displayName": "OpsDesk",
   "enabled": true,
   "sslRequired": "none",
   "registrationAllowed": false,
@@ -35,7 +35,7 @@
   "clients": [
     {
       "clientId": "dxdesk-web",
-      "name": "DX-Desk web (React)",
+      "name": "OpsDesk web (React)",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
@@ -94,13 +94,13 @@
     },
     {
       "clientId": "dxdesk-api",
-      "name": "DX-Desk Service Desk API",
+      "name": "OpsDesk Service Desk API",
       "enabled": true,
       "bearerOnly": true
     },
     {
       "clientId": "dxdesk-device",
-      "name": "DX-Desk xin cấp thiết bị (ứng dụng 2)",
+      "name": "OpsDesk xin cấp thiết bị (ứng dụng 2)",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": true,
@@ -161,7 +161,7 @@
     },
     {
       "clientId": "wikijs",
-      "name": "Wiki.js tri thức DX-Desk",
+      "name": "Wiki.js tri thức OpsDesk",
       "enabled": true,
       "publicClient": false,
       "standardFlowEnabled": true,

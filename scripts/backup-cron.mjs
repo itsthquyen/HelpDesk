@@ -41,17 +41,17 @@ export function renderBackupCrontab(previous, { root, log, timeZone, node = '/us
   const lines = previous.split('\n'), kept = []; let skipping = false, found = false;
   for (const line of lines) {
     if (line === begin) {
-      if (skipping || found) throw new Error('Khối cron DX-Desk bị trùng hoặc không hợp lệ; chưa ghi crontab.');
+      if (skipping || found) throw new Error('Khối cron OpsDesk bị trùng hoặc không hợp lệ; chưa ghi crontab.');
       found = true; skipping = true;
     } else if (line === end) {
-      if (!skipping) throw new Error('Khối cron DX-Desk không hợp lệ; chưa ghi crontab.');
+      if (!skipping) throw new Error('Khối cron OpsDesk không hợp lệ; chưa ghi crontab.');
       skipping = false;
     } else if (!skipping) kept.push(line);
   }
-  if (skipping) throw new Error('Khối cron DX-Desk thiếu dòng kết thúc; chưa ghi crontab.');
+  if (skipping) throw new Error('Khối cron OpsDesk thiếu dòng kết thúc; chưa ghi crontab.');
   // Do not silently install a second daily backup next to an unmanaged entry.
   if (kept.some(line => !line.trimStart().startsWith('#') && /scripts\/dxdesk\.mjs\s+backup\b/.test(line)))
-    throw new Error('Đã có lịch backup DX-Desk ngoài khối quản lý; đối chiếu và bỏ lịch trùng trước khi cài.');
+    throw new Error('Đã có lịch backup OpsDesk ngoài khối quản lý; đối chiếu và bỏ lịch trùng trước khi cài.');
   const prefix = kept.join('\n').replace(/\n*$/, '');
   return (prefix ? prefix + '\n' : '') + begin + '\n' + schedule + ' ' + command + '\n' + end + '\n';
 }

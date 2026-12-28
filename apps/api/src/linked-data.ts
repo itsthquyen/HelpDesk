@@ -68,7 +68,7 @@ export function catalogDocument(rows: DatasetRow[]) {
   const modified = dates.at(-1);
   return {
     '@context': ldContext, '@id': '/ld/catalog', '@type': 'dcat:Catalog',
-    'dct:title': 'Danh mục dữ liệu giả lập DX-Desk',
+    'dct:title': 'Danh mục dữ liệu giả lập OpsDesk',
     ...(modified ? { 'dct:modified': xsdDate(modified) } : {}),
     'dcat:dataset': rows.map(row => ({
       '@id': `/ld/catalog#${row.code}`, '@type': 'dcat:Dataset',

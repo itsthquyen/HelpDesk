@@ -121,7 +121,7 @@ export function DataCatalogPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="rounded-lg border border-edge bg-surface p-5 sm:p-7">
         <p className="text-xs font-semibold text-primary-ink">Dữ liệu mở · DCAT / JSON-LD</p>
-        <h1 className="dx-page-title mt-2">Danh mục dữ liệu DX-Desk</h1>
+        <h1 className="dx-page-title mt-2">Danh mục dữ liệu OpsDesk</h1>
         <p className="mt-2 max-w-3xl text-sm text-content-muted">Khám phá các bộ dữ liệu giả lập và tài nguyên tham chiếu dùng trong bản demo.</p>
         {(catalog?.sample || Object.values(collections).some(group => group?.sample)) && <p className="mt-2 text-xs text-content-muted">Đang hiển thị danh mục mẫu đi kèm bản demo.</p>}
         <a href="/ld/catalog" className="mt-4 inline-block text-sm font-semibold text-primary-ink underline">Mở danh mục DCAT (JSON-LD)</a>
